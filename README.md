@@ -105,6 +105,25 @@ npm run dev
 
 3. Open your browser and visit `http://localhost:8000`
 
+### Running with Docker
+
+You can run the application using Docker, regardless of your local PHP/Node versions.
+
+1. **Start the containers**:
+   ```bash
+   docker-compose up -d
+   ```
+
+2. **Install dependencies (First time only)**:
+   ```bash
+   docker-compose exec app composer install
+   docker-compose exec app php artisan key:generate
+   docker-compose exec app php artisan migrate
+   ```
+
+3. **Visit**: `http://localhost:8000`
+
+
 ## API Endpoints
 
 ### Authentication
@@ -180,3 +199,12 @@ php artisan test
 ## License
 
 This project is open-sourced software licensed under the MIT license.
+Start the containers:
+
+docker-compose up -d
+
+Install dependencies (first time only):
+
+docker-compose exec app composer install
+docker-compose exec app php artisan key:generate
+docker-compose exec app php artisan migrate
