@@ -2,20 +2,22 @@ import { Head, Link } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useFriends } from '../contexts/FriendsContext';
-import ProtectedRoute from '../components/ProtectedRoute';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import UserListItem from '../components/UserListItem';
+import AppLayout from '@/layouts/app-layout';
 
 interface User {
     id: number;
     name: string;
-    email: string | null; // Email might be hidden
-    bio?: string | null; // Bio might be hidden
+    email: string | null;
+    bio?: string | null;
     created_at: string;
     has_pending_request: boolean;
     has_received_request: boolean;
 }
+
+const breadcrumbs = [{ title: 'Browse Users', href: '/users' }];
 
 export default function Users() {
     const { user: currentUser, token } = useAuth();
@@ -58,7 +60,6 @@ export default function Users() {
 
         try {
             await sendFriendRequest(userId);
-            // Optimistically update the UI to show request sent
             setUsers(prevUsers =>
                 prevUsers.map(u =>
                     u.id === userId ? { ...u, has_pending_request: true } : u
@@ -75,35 +76,17 @@ export default function Users() {
         }
     };
 
-    const isFriend = (userId: number) => {
-        return friends.some(friend => friend.id === userId);
-    };
-
-    const isCurrentUser = (userId: number) => {
-        return currentUser?.id === userId;
-    };
-
+    const isFriend = (userId: number) => friends.some(friend => friend.id === userId);
+    const isCurrentUser = (userId: number) => currentUser?.id === userId;
     const filteredUsers = users.filter(user =>
         user.name.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
-
-
-    if (loading) {
-        return (
-            <ProtectedRoute>
-                <div className="min-h-screen flex items-center justify-center">
-                    <div className="text-xl">Loading users...</div>
-                </div>
-            </ProtectedRoute>
-        );
-    }
-
     return (
-        <ProtectedRoute>
+        <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Users" />
 
-            <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-12 px-4 sm:px-6 lg:px-8">
+            <div className="py-12 px-4 sm:px-6 lg:px-8">
                 <div className="max-w-4xl mx-auto">
                     <div className="mb-8">
                         <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">Browse Users</h1>
@@ -116,35 +99,40 @@ export default function Users() {
                         />
                     </div>
 
-                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                        {filteredUsers.map(user => (
-                            <UserListItem
-                                key={user.id}
-                                user={user}
-                                isCurrentUser={isCurrentUser(user.id)}
-                                isFriend={isFriend(user.id)}
-                                isSending={sendingRequests.has(user.id)}
-                                onSendRequest={handleSendRequest}
-                            />
-                        ))}
-                    </div>
-
-                    {filteredUsers.length === 0 && (
-                        <div className="text-center text-gray-500 dark:text-gray-400 mt-8">
-                            No users found matching your search.
+                    {loading ? (
+                        <div className="flex justify-center py-12">
+                            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
                         </div>
+                    ) : (
+                        <>
+                            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                                {filteredUsers.map(user => (
+                                    <UserListItem
+                                        key={user.id}
+                                        user={user}
+                                        isCurrentUser={isCurrentUser(user.id)}
+                                        isFriend={isFriend(user.id)}
+                                        isSending={sendingRequests.has(user.id)}
+                                        onSendRequest={handleSendRequest}
+                                    />
+                                ))}
+                            </div>
+
+                            {filteredUsers.length === 0 && (
+                                <div className="text-center text-gray-500 dark:text-gray-400 mt-8">
+                                    No users found matching your search.
+                                </div>
+                            )}
+                        </>
                     )}
 
                     <div className="mt-8 flex space-x-4">
                         <Button asChild variant="outline">
-                            <Link href="/profile">Back to Profile</Link>
-                        </Button>
-                        <Button asChild>
                             <Link href="/friends">My Friends</Link>
                         </Button>
                     </div>
                 </div>
             </div>
-        </ProtectedRoute>
+        </AppLayout>
     );
 }

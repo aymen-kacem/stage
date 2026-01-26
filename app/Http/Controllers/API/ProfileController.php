@@ -20,12 +20,7 @@ class ProfileController extends Controller
                 return response()->json(['message' => 'User not authenticated'], 401);
             }
 
-            return response()->json([
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'bio' => $user->bio,
-            ]);
+            return response()->json($user);
         } catch (\Exception $e) {
             Log::error('Show me profile exception', ['message' => $e->getMessage()]);
             return response()->json(['message' => 'An error occurred while fetching profile'], 500);
@@ -51,6 +46,11 @@ class ProfileController extends Controller
                     Rule::unique('users')->ignore($user->id),
                 ],
                 'bio' => 'nullable|string|max:1000',
+                'user_type' => 'sometimes|in:student,sponsor',
+                'student_level' => 'nullable|in:university,high_school,lower',
+                'company_name' => 'nullable|string|max:255',
+                'company_description' => 'nullable|string|max:2000',
+                'website' => 'nullable|url',
             ]);
 
             if ($validator->fails()) {
@@ -58,16 +58,14 @@ class ProfileController extends Controller
                 return response()->json($validator->errors(), 422);
             }
 
-            $user->update($request->only('name', 'email', 'bio'));
+            $user->update($request->only(
+                'name', 'email', 'bio', 'user_type', 'student_level', 
+                'company_name', 'company_description', 'website'
+            ));
 
             Log::info('Profile updated successfully', ['user_id' => $user->id]);
 
-            return response()->json([
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'bio' => $user->bio,
-            ]);
+            return response()->json($user);
         } catch (\Exception $e) {
             Log::error('Profile update exception', ['message' => $e->getMessage()]);
             return response()->json(['message' => 'An error occurred while updating profile'], 500);
@@ -78,25 +76,29 @@ class ProfileController extends Controller
     {
         try {
             $currentUser = $request->user();
-            if (!$currentUser) {
-                return response()->json(['message' => 'User not authenticated'], 401);
-            }
-
-            $user = User::find($userId);
+            
+            $user = User::withCount('followers')->find($userId);
             if (!$user) {
                 return response()->json(['message' => 'User not found'], 404);
             }
 
+            // Sponsors are PUBLIC
+            if ($user->user_type === 'sponsor') {
+                return response()->json($user);
+            }
+
+            // Students: Privacy rules
             $data = [
                 'id' => $user->id,
                 'name' => $user->name,
-                'email' => null, // Hide email by default
-                'bio' => null,   // Hide bio by default (consistent with previous logic logic usually)
+                'user_type' => $user->user_type,
+                'student_level' => $user->student_level,
+                'email' => null, 
+                'bio' => null,   
                 'created_at' => $user->created_at,
             ];
 
-            // Show email and bio only if friends
-            if ($currentUser->isFriendsWith($user)) {
+            if ($currentUser && ($currentUser->id === $user->id || $currentUser->isFriendsWith($user))) {
                 $data['email'] = $user->email;
                 $data['bio'] = $user->bio;
             }

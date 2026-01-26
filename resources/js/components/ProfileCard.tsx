@@ -9,7 +9,10 @@ interface ProfileCardProps {
         name: string;
         email: string;
         bio?: string | null;
-        created_at: string; // or Date
+        created_at: string;
+        user_type?: 'student' | 'sponsor';
+        student_level?: string;
+        company_name?: string;
     };
     isCurrentUser: boolean;
     onEdit?: () => void;
@@ -20,9 +23,17 @@ export default function ProfileCard({ user, isCurrentUser, onEdit }: ProfileCard
         <Card className="w-full">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
                 <div className="space-y-1">
-                    <CardTitle className="text-2xl font-bold">{user.name}</CardTitle>
+                    <div className="flex items-center space-x-2">
+                        <CardTitle className="text-2xl font-bold">{user.company_name || user.name}</CardTitle>
+                        {user.user_type && (
+                            <span className={`px-2 py-0.5 rounded text-[10px] uppercase font-bold ${user.user_type === 'sponsor' ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-700'
+                                }`}>
+                                {user.user_type === 'student' ? (user.student_level || 'student') : 'sponsor'}
+                            </span>
+                        )}
+                    </div>
                     <CardDescription>
-                        {user.email}
+                        {user.user_type === 'sponsor' ? `Official Sponsor • ${user.email}` : user.email}
                     </CardDescription>
                 </div>
                 {isCurrentUser && onEdit && (

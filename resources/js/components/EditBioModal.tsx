@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea'; // Assuming Textarea component exists or we use native
+import { Textarea } from '@/components/ui/textarea';
 import {
     Dialog,
     DialogContent,
@@ -11,11 +11,17 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface UserData {
     name: string;
     email: string;
-    bio: string;
+    bio?: string | null;
+    user_type?: 'student' | 'sponsor';
+    student_level?: string;
+    company_name?: string;
+    company_description?: string;
+    website?: string;
 }
 
 interface EditBioModalProps {
@@ -29,6 +35,12 @@ export default function EditBioModal({ isOpen, onClose, currentUser, onUpdate }:
     const [name, setName] = useState(currentUser.name);
     const [email, setEmail] = useState(currentUser.email);
     const [bio, setBio] = useState(currentUser.bio || '');
+    const [userType, setUserType] = useState(currentUser.user_type || 'student');
+    const [studentLevel, setStudentLevel] = useState(currentUser.student_level || 'university');
+    const [companyName, setCompanyName] = useState(currentUser.company_name || '');
+    const [companyDescription, setCompanyDescription] = useState(currentUser.company_description || '');
+    const [website, setWebsite] = useState(currentUser.website || '');
+
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
@@ -37,6 +49,11 @@ export default function EditBioModal({ isOpen, onClose, currentUser, onUpdate }:
             setName(currentUser.name);
             setEmail(currentUser.email);
             setBio(currentUser.bio || '');
+            setUserType(currentUser.user_type || 'student');
+            setStudentLevel(currentUser.student_level || 'university');
+            setCompanyName(currentUser.company_name || '');
+            setCompanyDescription(currentUser.company_description || '');
+            setWebsite(currentUser.website || '');
             setError('');
         }
     }, [isOpen, currentUser]);
@@ -47,7 +64,16 @@ export default function EditBioModal({ isOpen, onClose, currentUser, onUpdate }:
         setError('');
 
         try {
-            await onUpdate({ name, email, bio });
+            await onUpdate({
+                name,
+                email,
+                bio,
+                user_type: userType,
+                student_level: userType === 'student' ? studentLevel : undefined,
+                company_name: userType === 'sponsor' ? companyName : undefined,
+                company_description: userType === 'sponsor' ? companyDescription : undefined,
+                website: userType === 'sponsor' ? website : undefined,
+            });
             onClose();
         } catch (err: any) {
             setError(err.message || 'Failed to update profile');
@@ -58,16 +84,29 @@ export default function EditBioModal({ isOpen, onClose, currentUser, onUpdate }:
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="sm:max-w-[425px]">
+            <DialogContent className="sm:max-w-[500px]">
                 <DialogHeader>
                     <DialogTitle>Edit Profile</DialogTitle>
                     <DialogDescription>
-                        Make changes to your profile here. Click save when you're done.
+                        Complete your profile as a Student or Sponsor to access all features.
                     </DialogDescription>
                 </DialogHeader>
-                <form onSubmit={handleSubmit} className="space-y-4 py-4">
+                <form onSubmit={handleSubmit} className="space-y-4 py-4 max-h-[70vh] overflow-y-auto px-1">
                     <div className="grid gap-2">
-                        <Label htmlFor="name">Name</Label>
+                        <Label htmlFor="user_type">I am a...</Label>
+                        <Select value={userType} onValueChange={(val: any) => setUserType(val)}>
+                            <SelectTrigger>
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="student">Student</SelectItem>
+                                <SelectItem value="sponsor">Sponsor / Company</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+
+                    <div className="grid gap-2">
+                        <Label htmlFor="name">Full Name</Label>
                         <Input
                             id="name"
                             value={name}
@@ -75,8 +114,9 @@ export default function EditBioModal({ isOpen, onClose, currentUser, onUpdate }:
                             required
                         />
                     </div>
+
                     <div className="grid gap-2">
-                        <Label htmlFor="email">Email</Label>
+                        <Label htmlFor="email">Email Address</Label>
                         <Input
                             id="email"
                             type="email"
@@ -85,15 +125,53 @@ export default function EditBioModal({ isOpen, onClose, currentUser, onUpdate }:
                             required
                         />
                     </div>
+
+                    {userType === 'student' ? (
+                        <div className="grid gap-2">
+                            <Label htmlFor="student_level">Education Level</Label>
+                            <Select value={studentLevel} onValueChange={setStudentLevel}>
+                                <SelectTrigger>
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="university">University</SelectItem>
+                                    <SelectItem value="high_school">High School</SelectItem>
+                                    <SelectItem value="lower">Middle/Primary School</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    ) : (
+                        <>
+                            <div className="grid gap-2">
+                                <Label htmlFor="company_name">Company Name</Label>
+                                <Input
+                                    id="company_name"
+                                    value={companyName}
+                                    onChange={(e) => setCompanyName(e.target.value)}
+                                    placeholder="e.g. Acme Corp"
+                                    required={userType === 'sponsor'}
+                                />
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="website">Website URL</Label>
+                                <Input
+                                    id="website"
+                                    value={website}
+                                    onChange={(e) => setWebsite(e.target.value)}
+                                    placeholder="https://example.com"
+                                />
+                            </div>
+                        </>
+                    )}
+
                     <div className="grid gap-2">
-                        <Label htmlFor="bio">Bio</Label>
-                        <textarea
+                        <Label htmlFor="bio">Bio / Description</Label>
+                        <Textarea
                             id="bio"
-                            className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                            placeholder="Tell us about yourself..."
+                            placeholder={userType === 'student' ? "Tell us about your studies..." : "Tell us about your organization..."}
                             value={bio}
                             onChange={(e) => setBio(e.target.value)}
-                            rows={4}
+                            rows={3}
                         />
                     </div>
 

@@ -1,10 +1,12 @@
 import { Head, Link } from '@inertiajs/react';
 import { useFriends } from '../contexts/FriendsContext';
-import ProtectedRoute from '../components/ProtectedRoute';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import FriendRequestCard from '../components/FriendRequestCard';
 import UserListItem from '../components/UserListItem';
+import AppLayout from '@/layouts/app-layout';
+
+const breadcrumbs = [{ title: 'Friends', href: '/friends' }];
 
 export default function Friends() {
     const {
@@ -15,13 +17,11 @@ export default function Friends() {
         rejectFriendRequest
     } = useFriends();
 
-
-
     return (
-        <ProtectedRoute>
+        <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Friends" />
 
-            <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-12 px-4 sm:px-6 lg:px-8">
+            <div className="py-12 px-4 sm:px-6 lg:px-8">
                 <div className="max-w-4xl mx-auto space-y-8">
                     {/* Friend Requests */}
                     <Card>
@@ -32,7 +32,9 @@ export default function Friends() {
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
-                            {friendRequests.length === 0 ? (
+                            {loading ? (
+                                <p>Loading...</p>
+                            ) : friendRequests.length === 0 ? (
                                 <p className="text-gray-500 dark:text-gray-400">No pending friend requests.</p>
                             ) : (
                                 <div className="space-y-4">
@@ -58,7 +60,9 @@ export default function Friends() {
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
-                            {friends.length === 0 ? (
+                            {loading ? (
+                                <p>Loading...</p>
+                            ) : friends.length === 0 ? (
                                 <p className="text-gray-500 dark:text-gray-400">No friends yet. Start by browsing users!</p>
                             ) : (
                                 <div className="grid gap-4 md:grid-cols-2">
@@ -78,15 +82,12 @@ export default function Friends() {
                     </Card>
 
                     <div className="flex space-x-4">
-                        <Button asChild variant="outline">
-                            <Link href="/profile">Back to Profile</Link>
-                        </Button>
                         <Button asChild>
                             <Link href="/users">Browse Users</Link>
                         </Button>
                     </div>
                 </div>
             </div>
-        </ProtectedRoute>
+        </AppLayout>
     );
 }

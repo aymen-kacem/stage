@@ -24,6 +24,12 @@ class User extends Authenticatable
         'email',
         'password',
         'bio',
+        'user_type',
+        'student_level',
+        'company_name',
+        'company_logo',
+        'company_description',
+        'website',
     ];
 
     /**
@@ -52,6 +58,8 @@ class User extends Authenticatable
         ];
     }
 
+    // --- Core Social Relationships ---
+
     public function sentFriendRequests()
     {
         return $this->hasMany(FriendRequest::class, 'sender_id');
@@ -62,7 +70,6 @@ class User extends Authenticatable
         return $this->hasMany(FriendRequest::class, 'receiver_id');
     }
 
-    // Relationship for friends where I sent the request
     public function friendsSent()
     {
         return $this->belongsToMany(User::class, 'friend_requests', 'sender_id', 'receiver_id')
@@ -70,7 +77,6 @@ class User extends Authenticatable
             ->withTimestamps();
     }
 
-    // Relationship for friends where I received the request
     public function friendsReceived()
     {
         return $this->belongsToMany(User::class, 'friend_requests', 'receiver_id', 'sender_id')
@@ -78,14 +84,11 @@ class User extends Authenticatable
             ->withTimestamps();
     }
 
-    // Helper to get all friends
     public function getFriendsAttribute()
     {
         return $this->friendsSent->merge($this->friendsReceived);
     }
 
-    // Keeping the original method signature from requirements but making it return the merged collection
-    // Note: This returns a Collection, not a Query Builder.
     public function friends()
     {
         return $this->getFriendsAttribute();
@@ -103,5 +106,50 @@ class User extends Authenticatable
                       ->where('receiver_id', $this->id);
                 });
             })->exists();
+    }
+
+    // --- Advanced Features Relationships ---
+
+    public function courses()
+    {
+        return $this->hasMany(Course::class);
+    }
+
+    public function studySessions()
+    {
+        return $this->hasMany(StudySession::class);
+    }
+
+    public function offers()
+    {
+        return $this->hasMany(Offer::class);
+    }
+
+    public function announcements()
+    {
+        return $this->hasMany(Announcement::class);
+    }
+
+    // Follow System: Students follow Sponsors
+    public function follows()
+    {
+        return $this->belongsToMany(User::class, 'follows', 'student_id', 'sponsor_id')->withTimestamps();
+    }
+
+    public function followers()
+    {
+        return $this->belongsToMany(User::class, 'follows', 'sponsor_id', 'student_id')->withTimestamps();
+    }
+
+    // Helper to check if a user is a sponsor
+    public function isSponsor()
+    {
+        return $this->user_type === 'sponsor';
+    }
+
+    // Helper to check if a user is a student
+    public function isStudent()
+    {
+        return $this->user_type === 'student';
     }
 }
