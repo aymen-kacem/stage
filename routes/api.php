@@ -70,6 +70,7 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
 
     // Feed
     Route::get('/feed', [\App\Http\Controllers\API\FeedController::class, 'index']);
+    Route::get('/posts/author/{authorId}', [\App\Http\Controllers\API\FeedController::class, 'authorPosts']);
     Route::post('/posts', [\App\Http\Controllers\API\FeedController::class, 'store']);
     Route::post('/posts/{id}/like', [\App\Http\Controllers\API\FeedController::class, 'toggleLike']);
     Route::post('/posts/{id}/comment', [\App\Http\Controllers\API\FeedController::class, 'comment']);
@@ -124,6 +125,7 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
     Route::post('/clubs/{clubId}/sponsorships/{sponsorshipId}/status', [\App\Http\Controllers\API\ClubDashboardController::class, 'updateSponsorshipStatus']);
     Route::get('/available-sponsors', [\App\Http\Controllers\API\ClubDashboardController::class, 'getAvailableSponsors']);
     Route::post('/clubs/{clubId}/pitch', [\App\Http\Controllers\API\ClubDashboardController::class, 'pitchSponsor']);
+    Route::get('/clubs/{clubId}/events/{eventId}/attendees', [\App\Http\Controllers\API\ClubDashboardController::class, 'getEventAttendees']);
     Route::get('/clubs/{clubId}/applications', [\App\Http\Controllers\API\ClubDashboardController::class, 'getApplications']);
 });
 
@@ -140,6 +142,8 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
     Route::post('/events', [EventController::class, 'store']);
     Route::post('/events/{id}/attend', [EventController::class, 'attend']);
     Route::post('/events/{id}/check-in', [EventController::class, 'checkIn']);
+    Route::get('/my-attendances', [EventController::class, 'myAttendances']);
+    Route::get('/events/{id}/attendees', [EventController::class, 'attendees']);
 });
 
 Route::get('/events', [EventController::class, 'index']);

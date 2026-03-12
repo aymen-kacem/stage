@@ -250,4 +250,20 @@ class ClubDashboardController extends Controller
 
         return response()->json($applications);
     }
+
+    public function getEventAttendees($clubId, $eventId)
+    {
+        $club = Club::findOrFail($clubId);
+        $event = $club->events()->findOrFail($eventId);
+
+        // Authorization
+        $member = $club->members()->where('user_id', Auth::id())->first();
+        if (!$member || !in_array($member->pivot->role, ['president', 'admin'])) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        $attendees = $event->attendees()->with('user')->get();
+
+        return response()->json($attendees);
+    }
 }

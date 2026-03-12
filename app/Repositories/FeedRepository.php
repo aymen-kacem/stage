@@ -45,7 +45,7 @@ class FeedRepository
             ->toArray();
 
         // 4. Return polymorphic feed with associations
-        return Post::with(['author', 'likes', 'comments.user'])
+        return Post::with(['author', 'offer', 'likes', 'comments.user'])
             ->where(function($q) use ($userId, $friendIds, $followedClubIds, $followedCorporateIds) {
                 // Own posts
                 $q->where(function($owns) use ($userId) {
@@ -68,6 +68,20 @@ class FeedRepository
                          ->whereIn('author_id', $followedCorporateIds);
                 });
             })
+            ->latest()
+            ->paginate($perPage);
+    }
+
+    /**
+     * Get posts for a specific author.
+     */
+    public function getPostsByAuthor(int $authorId, string $authorType, int $perPage = 10)
+    {
+        $authorClass = $authorType === 'club' ? Club::class : User::class;
+
+        return Post::with(['author', 'offer', 'likes', 'comments.user'])
+            ->where('author_id', $authorId)
+            ->where('author_type', $authorClass)
             ->latest()
             ->paginate($perPage);
     }

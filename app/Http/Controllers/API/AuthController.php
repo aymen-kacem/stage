@@ -19,8 +19,8 @@ class AuthController extends Controller
                 'name' => 'required|string|max:255',
                 'email' => 'required|string|email|max:255|unique:users',
                 'password' => 'required|string|min:8|confirmed',
-                'user_type' => 'required|string|in:student,club,company,sponsor,publisher',
-                'company_name' => 'nullable|required_if:user_type,company,sponsor|string|max:255',
+                'user_type' => 'required|string|in:student,company,sponsor,publisher,university',
+                'company_name' => 'nullable|required_if:user_type,company,sponsor,university|string|max:255',
                 'student_level' => 'nullable|required_if:user_type,student|string|max:255',
             ]);
 

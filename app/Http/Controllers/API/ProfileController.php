@@ -46,7 +46,7 @@ class ProfileController extends Controller
                     Rule::unique('users')->ignore($user->id),
                 ],
                 'bio' => 'nullable|string|max:1000',
-                'user_type' => 'sometimes|string|in:student,club,company,sponsor,publisher',
+                'user_type' => 'sometimes|string|in:student,club,company,sponsor,publisher,university',
                 'student_level' => 'nullable|string|max:255',
                 'company_name' => 'nullable|string|max:255',
                 'company_description' => 'nullable|string|max:2000',
@@ -83,7 +83,8 @@ class ProfileController extends Controller
             }
 
             // Institutional & Professional profiles are PUBLIC
-            if (in_array($user->user_type, ['sponsor', 'club', 'company', 'publisher'])) {
+            if (in_array($user->user_type, ['sponsor', 'club', 'company', 'publisher', 'university'])) {
+                $user['is_followed'] = $currentUser ? $user->followers()->where('student_id', $currentUser->id)->exists() : false;
                 return response()->json($user);
             }
 
@@ -100,7 +101,7 @@ class ProfileController extends Controller
                 'created_at' => $user->created_at,
             ];
 
-            if ($currentUser && ($currentUser->id === $user->id || $currentUser->isFriendsWith($user))) {
+            if ($currentUser && ($currentUser->id === $user->id || $currentUser->isFriendsWith($user) || $currentUser->isFollowable())) {
                 $data['email'] = $user->email;
                 $data['bio'] = $user->bio;
                 $data['skills'] = $user->skills;

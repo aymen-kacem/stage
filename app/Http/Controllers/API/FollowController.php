@@ -10,15 +10,14 @@ class FollowController extends Controller
 {
     public function follow(Request $request, User $target)
     {
-        $allowedTypes = ['sponsor', 'company'];
-        if (!in_array($target->user_type, $allowedTypes)) {
-            return response()->json(['message' => 'You can only follow companies or sponsors.'], 400);
+        if (!$target->isFollowable()) {
+            return response()->json(['message' => 'You can only follow companies, sponsors, or universities.'], 400);
         }
 
         $user = $request->user();
         
-        if ($user->user_type !== 'student') {
-             return response()->json(['message' => 'Only students can follow companies and sponsors.'], 403);
+        if (!$user->isStudent()) {
+             return response()->json(['message' => 'Only students can follow companies, sponsors, and universities.'], 403);
         }
 
         $user->follows()->syncWithoutDetaching([$target->id]);
@@ -38,9 +37,8 @@ class FollowController extends Controller
 
     public function followers(User $target)
     {
-        $allowedTypes = ['sponsor', 'company'];
-        if (!in_array($target->user_type, $allowedTypes)) {
-             return response()->json(['message' => 'Profile is not a company or sponsor.'], 400);
+        if (!$target->isFollowable()) {
+             return response()->json(['message' => 'Profile is not a company, sponsor, or university.'], 400);
         }
 
         return response()->json([

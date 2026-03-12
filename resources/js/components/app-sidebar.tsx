@@ -14,7 +14,7 @@ import {
 import { dashboard } from '@/routes';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
-import { BookOpen, Folder, LayoutGrid, FileText, Briefcase, Megaphone, Users, Video, Calendar, User, Search, Handshake, ShieldCheck, Zap, Activity, Building2 } from 'lucide-react';
+import { BookOpen, Folder, LayoutGrid, FileText, Briefcase, Megaphone, Users, Video, Calendar, User, Search, Handshake, ShieldCheck, Zap, Activity, Building2, GraduationCap } from 'lucide-react';
 import AppLogo from './app-logo';
 import { motion } from 'framer-motion';
 
@@ -27,12 +27,14 @@ export function AppSidebar() {
             { title: 'Dashboard', href: '/dashboard', icon: LayoutGrid },
             { title: 'Profile', href: '/profile', icon: User },
             { title: 'Career Hub', href: '/offers', icon: Briefcase },
+            { title: 'Events', href: '/events', icon: Calendar },
             { title: 'My Applications', href: '/my-applications', icon: Activity },
             { title: 'Clubs', href: '/clubs', icon: Users },
             { title: 'Study Sessions', href: '/study-sessions', icon: BookOpen },
             { title: 'Courses', href: '/courses', icon: FileText },
             { title: 'Friends', href: '/friends', icon: Users },
             { title: 'Companies', href: '/companies', icon: Building2 },
+            { title: 'Publishers', href: '/universities', icon: Megaphone },
         ],
         club: [
             { title: 'Dashboard', href: '/dashboard', icon: LayoutGrid },
@@ -55,9 +57,18 @@ export function AppSidebar() {
             { title: 'Browse Clubs', href: '/clubs', icon: Search },
         ],
         publisher: [
-            { title: 'Admin Dashboard', href: '/dashboard', icon: LayoutGrid },
-            { title: 'New Announcement', href: '/announcements/create', icon: Megaphone },
-            { title: 'User Management', href: '/users', icon: Users },
+            { title: 'Publisher Hub', href: '/university/dashboard', icon: LayoutGrid },
+            { title: 'Talent Pool', href: '/university/talent-pool', icon: Users },
+            { title: 'Career Postings', href: '/university/job-postings', icon: FileText },
+            { title: 'Events Management', href: '/university/events', icon: Calendar },
+            { title: 'Campus Hub', href: '/clubs', icon: Search },
+        ],
+        university: [
+            { title: 'Institutional Suite', href: '/university/dashboard', icon: LayoutGrid },
+            { title: 'Talent Access', href: '/university/talent-pool', icon: Users },
+            { title: 'Career Postings', href: '/university/job-postings', icon: FileText },
+            { title: 'Events Management', href: '/university/events', icon: Calendar },
+            { title: 'Campus Hub', href: '/clubs', icon: Search },
         ]
     };
 

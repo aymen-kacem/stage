@@ -23,6 +23,7 @@ export default function CreateOffer() {
     const [type, setType] = useState('discount');
     const [priceSalary, setPriceSalary] = useState('');
     const [validUntil, setValidUntil] = useState('');
+    const [broadcast, setBroadcast] = useState(true);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
@@ -44,6 +45,7 @@ export default function CreateOffer() {
                 type,
                 price_salary: priceSalary,
                 valid_until: validUntil,
+                broadcast,
             }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
@@ -129,6 +131,20 @@ export default function CreateOffer() {
                                             value={validUntil}
                                             onChange={e => setValidUntil(e.target.value)}
                                         />
+                                    </div>
+                                </div>
+
+                                <div className="flex items-center space-x-2 bg-indigo-50/50 p-4 rounded-2xl border border-indigo-100">
+                                    <input 
+                                        type="checkbox" 
+                                        id="broadcast" 
+                                        className="h-5 w-5 rounded border-indigo-300 text-indigo-600 focus:ring-indigo-600"
+                                        checked={broadcast}
+                                        onChange={(e) => setBroadcast(e.target.checked)}
+                                    />
+                                    <div className="flex flex-col">
+                                        <Label htmlFor="broadcast" className="font-bold text-gray-900 cursor-pointer">Broadcast to Nexus Feed</Label>
+                                        <span className="text-xs text-indigo-600">Automatically share this opportunity with your followers and the campus feed.</span>
                                     </div>
                                 </div>
 

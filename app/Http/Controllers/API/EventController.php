@@ -24,7 +24,7 @@ class EventController extends Controller
      */
     public function index(Request $request)
     {
-        $filters = $request->only(['university_id', 'type', 'search', 'upcoming']);
+        $filters = $request->only(['university_id', 'type', 'search', 'upcoming', 'host_id']);
         $events = $this->eventRepository->getFilteredEvents($filters, 12);
         
         return response()->json($events);
@@ -42,8 +42,8 @@ class EventController extends Controller
             'location' => 'nullable|string',
             'ticket_price' => 'nullable|numeric|min:0',
             'max_capacity' => 'nullable|integer|min:1',
-            'host_id' => 'required|integer', // Club ID or Company ID
-            'host_type' => 'required|in:club,company'
+            'host_id' => 'required|integer', // Club ID or User ID
+            'host_type' => 'required|in:club,company,university'
         ]);
 
         try {
@@ -90,8 +90,19 @@ class EventController extends Controller
             $attendance = $this->eventService->attendEvent((int)$id, Auth::id());
             return response()->json(['message' => 'Registered successfully.', 'attendance' => $attendance]);
         } catch (\Exception $e) {
-            return response()->json(['message' => $e->getMessage()], 409);
+            $status = ($e->getMessage() === 'You are already registered for this event.' || 
+                       $e->getMessage() === 'Event is at maximum capacity.') ? 409 : 500;
+            return response()->json(['message' => $e->getMessage()], $status);
         }
+    }
+
+    public function myAttendances()
+    {
+        $attendingEventIds = \App\Models\EventAttendee::where('user_id', Auth::id())
+            ->pluck('event_id')
+            ->toArray();
+            
+        return response()->json($attendingEventIds);
     }
 
     /**
@@ -109,5 +120,14 @@ class EventController extends Controller
         } catch (\Exception $e) {
             return response()->json(['message' => $e->getMessage()], 400);
         }
+    }
+
+    public function attendees($id)
+    {
+        $attendees = \App\Models\EventAttendee::with('user:id,name,email,user_type,company_logo')
+            ->where('event_id', $id)
+            ->get();
+            
+        return response()->json($attendees);
     }
 }

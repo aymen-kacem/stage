@@ -62,9 +62,11 @@ class ClubRepository
     public function getClubWithDetails(int $id): Club
     {
         return Club::with(['university', 'events' => function ($query) {
-            $query->latest()->limit(5);
+            $query->withCount('attendees')->orderBy('start_time', 'asc');
         }, 'members' => function ($query) {
             $query->latest()->limit(10);
+        }, 'roleOpenings' => function ($query) {
+            $query->latest();
         }])->findOrFail($id);
     }
 }

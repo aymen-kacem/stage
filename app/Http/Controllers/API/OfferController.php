@@ -12,14 +12,14 @@ class OfferController extends Controller
     {
         $user = $request->user();
 
-        // Visible to all if not a student
-        $query = Offer::with('user:id,name,company_name,company_logo')
+        // Fetch Professional Offers
+        $query = Offer::with('user:id,name,company_name,company_logo,user_type')
             ->where(function($query) {
                 $query->whereNull('valid_until')
                       ->orWhere('valid_until', '>', now());
             });
 
-        // For students, restrict to followed corporate accounts as requested
+        // For students, restrict professional offers to followed corporate accounts as requested previously
         if ($user && $user->user_type === 'student') {
             $followedIds = $user->follows()->pluck('sponsor_id');
             $query->whereIn('user_id', $followedIds);
@@ -27,7 +27,33 @@ class OfferController extends Controller
 
         $offers = $query->latest()->get();
 
-        return response()->json($offers);
+        // Fetch Club Role Openings (Visible to all students in Career Hub)
+        $clubOpenings = \App\Models\ClubRoleOpening::with('club')
+            ->where('status', 'open')
+            ->latest()
+            ->get()
+            ->map(function($opening) {
+                return [
+                    'id' => $opening->id,
+                    'is_club_opening' => true,
+                    'title' => $opening->title,
+                    'description' => $opening->description,
+                    'type' => 'club_role',
+                    'price_salary' => 'Contribution',
+                    'valid_until' => null,
+                    'user' => [
+                        'id' => $opening->club->id,
+                        'name' => $opening->club->name,
+                        'company_name' => $opening->club->name,
+                        'company_logo' => $opening->club->logo,
+                    ],
+                    'created_at' => $opening->created_at,
+                ];
+            });
+
+        $combined = $offers->concat($clubOpenings)->sortByDesc('created_at')->values();
+
+        return response()->json($combined);
     }
 
     public function store(Request $request)
@@ -38,10 +64,11 @@ class OfferController extends Controller
             'type' => 'required|in:discount,service,internship,job',
             'price_salary' => 'nullable|string',
             'valid_until' => 'nullable|date',
+            'broadcast' => 'nullable|boolean',
         ]);
 
-        if (!in_array($request->user()->user_type, ['sponsor', 'company'])) {
-            return response()->json(['message' => 'Only sponsors and companies can publish offers.'], 403);
+        if (!$request->user()->isFollowable()) {
+            return response()->json(['message' => 'Only sponsors, companies, and universities can publish offers.'], 403);
         }
 
         $offer = Offer::create([
@@ -52,6 +79,15 @@ class OfferController extends Controller
             'price_salary' => $request->price_salary,
             'valid_until' => $request->valid_until,
         ]);
+
+        if ($request->broadcast) {
+            \App\Models\Post::create([
+                'author_id' => $request->user()->id,
+                'author_type' => \App\Models\User::class,
+                'content' => "We just published a new opportunity: " . $request->title . "\nCheck out the offers hub for more details!",
+                'opportunity_id' => $offer->id,
+            ]);
+        }
 
         return response()->json($offer, 201);
     }

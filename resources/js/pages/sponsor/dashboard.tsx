@@ -8,6 +8,7 @@ import { Users, Megaphone, TrendingUp, Search, Zap, Handshake, Percent, Loader2 
 import axios from 'axios';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
+import CreatePostModal from '@/components/feed/CreatePostModal';
 
 const breadcrumbs = [{ title: 'Brand Feed', href: '/sponsor/dashboard' }];
 
@@ -74,9 +75,12 @@ export default function SponsorDashboard() {
                             <h1 className="text-3xl font-black text-gray-900 dark:text-white uppercase tracking-tighter">Brand Dashboard</h1>
                             <p className="text-gray-500">Engage the campus community through deals and club partnerships.</p>
                         </div>
-                        <Button className="rounded-full bg-orange-600 hover:bg-orange-700 shadow-lg shadow-orange-200">
-                            <PlusIcon className="mr-2 h-4 w-4" /> Create New Deal
-                        </Button>
+                        <div className="flex gap-4">
+                            <CreatePostModal token={token || ''} user={user} />
+                            <Button className="rounded-full bg-orange-600 hover:bg-orange-700 shadow-lg h-12 px-8 font-bold italic uppercase tracking-wider text-xs text-white">
+                                <PlusIcon className="mr-2 h-4 w-4" /> Create New Deal
+                            </Button>
+                        </div>
                     </div>
 
                     {/* Stats Grid */}

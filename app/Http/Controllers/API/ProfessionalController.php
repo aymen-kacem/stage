@@ -75,7 +75,7 @@ class ProfessionalController extends Controller
     public function talentPool(Request $request)
     {
         $user = Auth::user();
-        if ($user->user_type !== 'company' && $user->user_type !== 'sponsor') {
+        if (!$user->isFollowable()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -94,7 +94,7 @@ class ProfessionalController extends Controller
     public function getSponsorships()
     {
         $user = Auth::user();
-        if ($user->user_type !== 'company' && $user->user_type !== 'sponsor') {
+        if (!$user->isFollowable()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -112,7 +112,7 @@ class ProfessionalController extends Controller
     public function sendSponsorship(Request $request)
     {
         $user = Auth::user();
-        if ($user->user_type !== 'company' && $user->user_type !== 'sponsor') {
+        if (!$user->isFollowable()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -159,7 +159,7 @@ class ProfessionalController extends Controller
     public function getDashboardStats()
     {
         $user = Auth::user();
-        if ($user->user_type !== 'company' && $user->user_type !== 'sponsor') {
+        if (!$user->isFollowable()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -171,12 +171,12 @@ class ProfessionalController extends Controller
             'pending_sponsorships_count' => \App\Models\Sponsorship::where('sponsor_id', $user->id)->where('status', 'pending')->count(),
         ];
 
-        if ($user->user_type === 'company') {
-            $offerIds = \App\Models\Offer::where('user_id', $user->id)->pluck('id');
-            $stats['application_count'] = \App\Models\InternshipSwipe::whereIn('offer_id', $offerIds)
-                ->where('direction', 'right')
-                ->count();
-        }
+        $offerIds = \App\Models\Offer::where('user_id', $user->id)->pluck('id');
+        $stats['application_count'] = \App\Models\JobApplication::whereIn('offer_id', $offerIds)->count();
+        $stats['swipe_match_count'] = \App\Models\InternshipSwipe::whereIn('offer_id', $offerIds)
+            ->where('direction', 'right')
+            ->count();
+        $stats['follower_count'] = $user->followers_count ?? $user->followers()->count();
 
         return response()->json($stats);
     }

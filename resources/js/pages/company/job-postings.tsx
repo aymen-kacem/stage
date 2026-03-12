@@ -24,10 +24,13 @@ export default function JobPostings() {
     const [feedback, setFeedback] = useState('');
     const [isProcessing, setIsProcessing] = useState(false);
 
-    const isSponsor = user?.user_type === 'sponsor';
+    const isSponsor = ['sponsor', 'university', 'publisher'].includes(user?.user_type || '');
 
     const breadcrumbs = [
-        { title: isSponsor ? 'Brand Dashboard' : 'Recruiter Suite', href: isSponsor ? '/sponsor/dashboard' : '/company/dashboard' },
+        { 
+            title: ['university', 'publisher'].includes(user?.user_type || '') ? 'Institutional Suite' : (user?.user_type === 'sponsor' ? 'Brand Dashboard' : 'Recruiter Suite'), 
+            href: ['university', 'publisher'].includes(user?.user_type || '') ? '/university/dashboard' : (user?.user_type === 'sponsor' ? '/sponsor/dashboard' : '/company/dashboard') 
+        },
         { title: isSponsor ? 'Deals & Offers' : 'Job Postings', href: '/company/job-postings' }
     ];
 

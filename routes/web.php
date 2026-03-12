@@ -36,6 +36,10 @@ Route::get('/companies', function () {
     return Inertia::render('companies');
 })->name('companies');
 
+Route::get('/universities', function () {
+    return Inertia::render('universities');
+})->name('universities');
+
 Route::get('/friends', function () {
     return Inertia::render('friends');
 })->name('friends');
@@ -108,8 +112,24 @@ Route::get('/company/sponsorships', function () {
     return Inertia::render('company/sponsorships');
 })->name('company.sponsorships');
 
+Route::get('/university/dashboard', function () {
+    return Inertia::render('university/dashboard');
+})->name('university.dashboard');
+
+Route::get('/university/talent-pool', function () {
+    return Inertia::render('university/talent-pool');
+})->name('university.talent-pool');
+
+Route::get('/university/job-postings', function () {
+    return Inertia::render('university/job-postings');
+})->name('university.job-postings');
+
+Route::get('/university/events', function () {
+    return Inertia::render('university/events');
+})->name('university.events');
+
 Route::get('/publisher/dashboard', function () {
-    return Inertia::render('publisher/dashboard');
+    return Inertia::render('university/dashboard');
 })->name('publisher.dashboard');
 
 Route::get('/sponsor/dashboard', function () {
@@ -127,5 +147,9 @@ Route::get('/my-applications', function () {
 Route::get('/study-hall', function () {
     return Inertia::render('study/hall');
 })->name('study-hall');
+
+Route::get('/events', function () {
+    return Inertia::render('events');
+})->name('events');
 
 require __DIR__.'/settings.php';

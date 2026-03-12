@@ -41,6 +41,7 @@ class FeedController extends Controller
             'author_type' => 'required|string|in:user,club',
             'media_path' => 'nullable|string',
             'media_type' => 'nullable|string',
+            'opportunity_id' => 'nullable|integer|exists:offers,id',
         ]);
 
         try {
@@ -76,5 +77,14 @@ class FeedController extends Controller
             return response()->json(['message' => 'Failed to add comment', 'error' => $e->getMessage()], 500);
         }
     }
-}
 
+    /**
+     * Get posts by a specific author.
+     */
+    public function authorPosts(Request $request, $authorId)
+    {
+        $authorType = $request->get('type', 'user'); // 'user' or 'club'
+        $posts = $this->feedRepository->getPostsByAuthor((int)$authorId, $authorType, (int)$request->get('per_page', 10));
+        return response()->json($posts);
+    }
+}

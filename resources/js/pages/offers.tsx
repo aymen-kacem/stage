@@ -3,7 +3,7 @@ import { Button } from '../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '../components/ui/card';
 import { useEffect, useState } from 'react';
 import axios from 'axios';
-import { Megaphone, Calendar, Tag, Briefcase, Sparkles, Building2, ArrowUpRight, Zap, Gift, Globe, Filter, Plus, Flame, X, Check, MapPin, DollarSign, Trophy } from 'lucide-react';
+import { Megaphone, Calendar, Tag, Briefcase, Sparkles, Building2, ArrowUpRight, Zap, Gift, Globe, Filter, Plus, Flame, X, Check, MapPin, DollarSign, Trophy, Users } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
 import { useAuth } from '../contexts/AuthContext';
 import ApplyModal from '@/components/ApplyModal';
@@ -14,7 +14,8 @@ interface Offer {
     id: number;
     title: string;
     description: string;
-    type: 'discount' | 'service' | 'internship' | 'job';
+    type: 'discount' | 'service' | 'internship' | 'job' | 'club_role';
+    is_club_opening?: boolean;
     price_salary: string | null;
     valid_until: string | null;
     user: {
@@ -22,18 +23,25 @@ interface Offer {
         name: string;
         company_name: string;
         company_logo: string;
+        user_type: string;
     };
     created_at: string;
 }
 
-const breadcrumbs = [{ title: 'Sponsor Hub', href: '/offers' }];
-
 export default function Offers() {
+    const { token, user } = useAuth();
+    const userType = user?.user_type || 'student';
     const [offers, setOffers] = useState<Offer[]>([]);
     const [loading, setLoading] = useState(true);
-    const [userType, setUserType] = useState('student');
     const [viewMode, setViewMode] = useState<'list' | 'discover'>('list');
-    const { token } = useAuth();
+
+    const breadcrumbs = [
+        { 
+            title: ['university', 'publisher'].includes(userType) ? 'Institutional Suite' : (userType === 'student' ? 'Career Hub' : 'Partner Portal'), 
+            href: ['university', 'publisher'].includes(userType) ? '/university/dashboard' : (userType === 'student' ? '/dashboard' : (userType === 'sponsor' ? '/sponsor/dashboard' : '/company/dashboard')) 
+        },
+        { title: 'Offers Matrix', href: '/offers' }
+    ];
 
     // Discovery States
     const [matches, setMatches] = useState<any[]>([]);
@@ -55,10 +63,6 @@ export default function Offers() {
         if (!token) return;
         fetchOffers();
         fetchMatches();
-
-        axios.get('/api/profile/me', {
-            headers: { Authorization: `Bearer ${token}` }
-        }).then(res => setUserType(res.data.user_type));
     }, [token]);
 
     const fetchOffers = () => {
@@ -121,6 +125,7 @@ export default function Offers() {
             case 'discount': return { icon: <Gift size={16} />, color: 'bg-green-50 text-green-600 border-green-100', label: 'Exclusive Deal' };
             case 'internship': return { icon: <Briefcase size={16} />, color: 'bg-indigo-50 text-indigo-600 border-indigo-100', label: 'Internship' };
             case 'job': return { icon: <Zap size={16} />, color: 'bg-amber-50 text-amber-600 border-amber-100', label: 'Full-time' };
+            case 'club_role': return { icon: <Users size={16} />, color: 'bg-purple-50 text-purple-600 border-purple-100', label: 'Club Recruitment' };
             default: return { icon: <Sparkles size={16} />, color: 'bg-purple-50 text-purple-600 border-purple-100', label: 'Premium Offer' };
         }
     };
@@ -150,13 +155,13 @@ export default function Offers() {
                                     <Briefcase size={32} className="text-white" />
                                 </div>
                                 <h1 className="text-5xl md:text-6xl font-black text-gray-900 dark:text-white tracking-tighter italic uppercase leading-none">
-                                    {userType === 'student' ? 'CAREER.NEXUS' : 'SPONSOR.MATRIX'}
+                                    {userType === 'student' ? 'CAREER.NEXUS' : (['university', 'publisher'].includes(userType) ? 'ACADEMY.NEXUS' : 'SPONSOR.MATRIX')}
                                 </h1>
                             </div>
                             <p className="text-gray-400 font-bold text-xl max-w-2xl leading-relaxed">
                                 {userType === 'student'
                                     ? 'Personalized career feed. Toggle between your followed companies and global discovery.'
-                                    : 'Exclusive access to global opportunities. Access corporate discounts, high-fidelity internships, and professional career paths.'}
+                                    : (userType === 'university' ? 'Institutional Career Hub. Manage official opportunities and track academic recruitment.' : 'Exclusive access to global opportunities. Access corporate discounts, high-fidelity internships, and professional career paths.')}
                             </p>
                         </div>
                         <div className="flex flex-col gap-6 w-full md:w-auto">
@@ -184,7 +189,7 @@ export default function Offers() {
                                         </Button>
                                     </Link>
                                 )}
-                                {userType === 'sponsor' && (
+                                {['sponsor', 'company', 'university', 'publisher'].includes(userType) && (
                                     <Link href="/offers/create" className="flex-grow md:flex-none">
                                         <Button className="h-16 w-full md:px-10 rounded-2xl bg-black hover:bg-gray-900 font-black text-white shadow-2xl flex items-center justify-center gap-3">
                                             Deploy Opportunity <Plus size={20} />
@@ -273,7 +278,9 @@ export default function Offers() {
                                                                 </Link>
                                                                 <div className="flex items-center gap-1.5 mt-1">
                                                                     <Globe size={10} className="text-gray-300" />
-                                                                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-tighter">Verified Global Partner</p>
+                                                                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-tighter">
+                                                                        {['university', 'publisher'].includes(offer.user.user_type) ? 'Verified Academic Institution' : 'Verified Global Partner'}
+                                                                    </p>
                                                                 </div>
                                                             </div>
                                                         </div>
@@ -286,11 +293,15 @@ export default function Offers() {
                                                                 </div>
                                                             )}
 
-                                                            {(offer.type === 'internship' || offer.type === 'job') ? (
+                                                            {(offer.type === 'internship' || offer.type === 'job' || offer.type === 'club_role') ? (
                                                                 userType === 'student' ? (
                                                                     <Button
                                                                         onClick={() => {
-                                                                            setSelectedOffer({ id: offer.id, title: offer.title });
+                                                                            setSelectedOffer({ 
+                                                                                id: offer.id, 
+                                                                                title: offer.title,
+                                                                                is_club_role: offer.type === 'club_role'
+                                                                            } as any);
                                                                             setIsApplyModalOpen(true);
                                                                         }}
                                                                         className="h-14 px-8 rounded-2xl bg-black group-hover:bg-indigo-600 text-white font-black text-md transition-all flex items-center gap-2 shadow-xl group-hover:shadow-indigo-100"
@@ -404,7 +415,8 @@ export default function Offers() {
             <ApplyModal
                 isOpen={isApplyModalOpen}
                 onClose={() => setIsApplyModalOpen(false)}
-                offerId={selectedOffer?.id}
+                offerId={!(selectedOffer as any)?.is_club_role ? selectedOffer?.id : undefined}
+                openingId={(selectedOffer as any)?.is_club_role ? selectedOffer?.id : undefined}
                 title={selectedOffer?.title || ''}
                 token={token}
             />

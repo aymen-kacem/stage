@@ -9,11 +9,16 @@ class Post extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['author_id', 'author_type', 'content', 'media_path', 'media_type'];
+    protected $fillable = ['author_id', 'author_type', 'content', 'media_path', 'media_type', 'opportunity_id'];
 
     public function author()
     {
         return $this->morphTo();
+    }
+
+    public function offer()
+    {
+        return $this->belongsTo(Offer::class, 'opportunity_id');
     }
 
     public function likes()

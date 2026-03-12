@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class EventAttendee extends Model
 {
-    protected $fillable = ['user_id', 'event_id', 'qr_code_data'];
+    protected $fillable = ['user_id', 'event_id', 'qr_code', 'qr_code_data', 'checked_in_at'];
 
     public function user()
     {

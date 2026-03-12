@@ -39,7 +39,7 @@ export interface User {
     two_factor_enabled?: boolean;
     created_at: string;
     updated_at: string;
-    user_type: 'student' | 'club' | 'company' | 'sponsor' | 'publisher';
+    user_type: 'student' | 'club' | 'company' | 'sponsor' | 'publisher' | 'university';
     skills?: string[];
     video_cv_path?: string;
     xp?: number;
@@ -64,6 +64,7 @@ export interface Club {
     events_count?: number;
     members_count?: number;
     role_openings?: ClubRoleOpening[];
+    events?: Event[];
     members?: (User & { pivot: { role: string; status: string } })[];
 }
 
@@ -86,6 +87,8 @@ export interface Post {
     content: string;
     media_path?: string;
     media_type?: 'image' | 'video';
+    opportunity_id?: number;
+    offer?: Offer;
     created_at: string;
     updated_at: string;
     author: User | Club;
@@ -147,4 +150,22 @@ export interface JobApplication {
     created_at: string;
     user?: User;
     role_opening?: ClubRoleOpening;
+}
+
+export interface Event {
+    id: number;
+    host_id: number;
+    host_type: string;
+    host?: Club | User;
+    title: string;
+    description?: string;
+    start_time: string;
+    location?: string;
+    ticket_price: number;
+    max_capacity?: number;
+    banner_image?: string;
+    qr_code?: string;
+    created_at: string;
+    updated_at: string;
+    attendees_count?: number;
 }

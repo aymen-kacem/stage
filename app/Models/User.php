@@ -144,7 +144,7 @@ class User extends Authenticatable
     public function events()
     {
         return $this->belongsToMany(Event::class, 'event_attendees')
-            ->withPivot('qr_code_data')
+            ->withPivot('qr_code', 'status', 'checked_in_at')
             ->withTimestamps();
     }
 
@@ -182,7 +182,19 @@ class User extends Authenticatable
     // Helper to check if a user is a sponsor
     public function isSponsor()
     {
-        return $this->user_type === 'sponsor';
+        return $this->user_type === 'sponsor' || $this->user_type === 'company';
+    }
+
+    // Helper to check if a user is a university
+    public function isUniversity()
+    {
+        return in_array($this->user_type, ['university', 'publisher']);
+    }
+
+    // Helper to check if a user is a corporate/institutional entity that can be followed
+    public function isFollowable()
+    {
+        return in_array($this->user_type, ['sponsor', 'company', 'university', 'publisher']);
     }
 
     // Helper to check if a user is a student

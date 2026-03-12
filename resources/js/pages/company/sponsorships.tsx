@@ -19,10 +19,13 @@ export default function Sponsorships() {
     const [sendingOffer, setSendingOffer] = useState(false);
     const [newOffer, setNewOffer] = useState({ club_id: '', amount: '', contract_details: '' });
 
-    const isSponsor = user?.user_type === 'sponsor' || user?.user_type === 'company';
+    const isSponsor = ['sponsor', 'company', 'university', 'publisher'].includes(user?.user_type || '');
 
     const breadcrumbs = [
-        { title: isSponsor ? 'Brand Dashboard' : 'Recruiter Suite', href: isSponsor ? '/sponsor/dashboard' : '/company/dashboard' },
+        { 
+            title: ['university', 'publisher'].includes(user?.user_type || '') ? 'Institutional Suite' : (isSponsor ? 'Brand Dashboard' : 'Recruiter Suite'), 
+            href: ['university', 'publisher'].includes(user?.user_type || '') ? '/university/dashboard' : (user?.user_type === 'sponsor' ? '/sponsor/dashboard' : '/company/dashboard') 
+        },
         { title: 'Sponsorships', href: '/company/sponsorships' }
     ];
 

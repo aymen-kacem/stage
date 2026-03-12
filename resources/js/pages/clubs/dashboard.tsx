@@ -13,6 +13,7 @@ import { Loader2, Users, Calendar, Briefcase, DollarSign, Check, X, Plus, Send, 
 import { Label } from '@/components/ui/label';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 
 function SimpleTabs({ tabs, activeTab, onChange }: { tabs: string[], activeTab: string, onChange: (t: string) => void }) {
     return (
@@ -62,6 +63,9 @@ export default function ClubDashboard({ id }: { id: string }) {
     const [newPitch, setNewPitch] = useState({ sponsor_id: '', amount: '', plan_details: '' });
 
     const [creatingAction, setCreatingAction] = useState(false);
+    const [viewingEventAttendees, setViewingEventAttendees] = useState<{ event: any, attendees: any[] } | null>(null);
+    const [feedbackModal, setFeedbackModal] = useState<{ appId: number, status: 'accepted' | 'rejected', studentName: string } | null>(null);
+    const [feedbackMsg, setFeedbackMsg] = useState('');
 
     useEffect(() => {
         fetchDashboardData();
@@ -197,15 +201,30 @@ export default function ClubDashboard({ id }: { id: string }) {
         }
     };
 
-    const handleUpdateAppStatus = async (appId: number, status: string) => {
+    const handleUpdateAppStatus = async (appId: number, status: string, feedback?: string) => {
         try {
-            await axios.patch(`/api/applications/${appId}/status`, { status }, {
+            await axios.patch(`/api/applications/${appId}/status`, { status, feedback_message: feedback }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             toast.success(`Application ${status}`);
+            setFeedbackModal(null);
+            setFeedbackMsg('');
             fetchDashboardData();
         } catch (error) {
             console.error('Failed to update status', error);
+            toast.error('Status update failed.');
+        }
+    };
+
+    const fetchEventAttendees = async (event: any) => {
+        try {
+            const res = await axios.get(`/api/clubs/${id}/events/${event.id}/attendees`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            setViewingEventAttendees({ event, attendees: res.data });
+        } catch (error) {
+            console.error('Failed to fetch attendees', error);
+            toast.error('Failed to load roster.');
         }
     };
 
@@ -572,15 +591,15 @@ export default function ClubDashboard({ id }: { id: string }) {
                                                         <div className="flex gap-2">
                                                             <Button
                                                                 className="bg-green-600 hover:bg-green-700 rounded-2xl h-12 px-6 font-bold"
-                                                                onClick={() => handleUpdateAppStatus(app.id, 'accepted')}
+                                                                onClick={() => setFeedbackModal({ appId: app.id, status: 'accepted', studentName: app.user.name })}
                                                             >
-                                                                Intake
+                                                                Accept
                                                             </Button>
                                                             <Button
                                                                 className="bg-red-50 text-red-600 hover:bg-red-100 rounded-2xl h-12 px-6 border-none font-bold"
-                                                                onClick={() => handleUpdateAppStatus(app.id, 'rejected')}
+                                                                onClick={() => setFeedbackModal({ appId: app.id, status: 'rejected', studentName: app.user.name })}
                                                             >
-                                                                X
+                                                                Refuse
                                                             </Button>
                                                         </div>
                                                     )}
@@ -705,8 +724,9 @@ export default function ClubDashboard({ id }: { id: string }) {
                                                         </div>
                                                     </div>
                                                     <p className="text-sm text-gray-500 font-medium mb-8 flex-grow">{e.description || 'No mission summary provided.'}</p>
-                                                    <div className="flex gap-4 pt-6 border-t border-gray-50">
-                                                        <Button size="sm" variant="outline" className="h-11 rounded-xl border-indigo-100 text-indigo-600 font-black flex-1" onClick={() => { setEditingEvent(e); setNewEvent({ ...e, start_time: e.start_time.substring(0, 16) }); }}>Modify</Button>
+                                                    <div className="flex flex-wrap gap-4 pt-6 border-t border-gray-50 mt-auto">
+                                                        <Button size="sm" variant="outline" className="h-11 rounded-xl border-indigo-100 text-indigo-600 font-black flex-1" onClick={() => fetchEventAttendees(e)}>Attendees</Button>
+                                                        <Button size="sm" variant="outline" className="h-11 rounded-xl border-gray-100 text-gray-500 font-bold flex-1" onClick={() => { setEditingEvent(e); setNewEvent({ ...e, start_time: e.start_time.substring(0, 16) }); }}>Edit</Button>
                                                         <Button size="icon" variant="ghost" className="h-11 w-11 rounded-xl text-gray-200 hover:text-red-500 hover:bg-red-50" onClick={() => handleDeleteEvent(e.id)}><X size={18} /></Button>
                                                     </div>
                                                 </div>
@@ -839,6 +859,79 @@ export default function ClubDashboard({ id }: { id: string }) {
                         )}
                     </motion.div>
                 </AnimatePresence>
+
+                {/* Event Attendees Modal */}
+                <Dialog open={!!viewingEventAttendees} onOpenChange={() => setViewingEventAttendees(null)}>
+                    <DialogContent className="sm:max-w-[500px] rounded-[2rem] border-none shadow-premium dark:bg-gray-900">
+                        <DialogHeader>
+                            <DialogTitle className="text-2xl font-black uppercase tracking-tight italic">Operation Roster</DialogTitle>
+                            <DialogDescription className="font-medium text-gray-500">
+                                Active participants for <span className="text-indigo-600 font-bold">{viewingEventAttendees?.event.title}</span>
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="max-h-[400px] overflow-y-auto space-y-4 py-4 pr-1 scrollbar-hide">
+                            {viewingEventAttendees?.attendees.map((attendee: any) => (
+                                <div key={attendee.id} className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 rounded-3xl hover:bg-white dark:hover:bg-gray-700 transition-all border border-transparent hover:border-indigo-100 shadow-sm">
+                                    <div className="flex items-center gap-4">
+                                        <div className="h-10 w-10 rounded-2xl bg-indigo-600 flex items-center justify-center font-black text-white text-xs uppercase shadow-md rotate-[-3deg]">
+                                            {attendee.user?.name?.[0]}
+                                        </div>
+                                        <div>
+                                            <p className="font-black text-gray-900 dark:text-white text-sm uppercase tracking-tight italic">{attendee.user?.name}</p>
+                                            <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest flex items-center gap-1">
+                                                <Badge className="bg-indigo-50 text-indigo-600 border-none font-black text-[7px] px-2 py-0">UNIT {attendee.id}</Badge>
+                                                {attendee.checked_in_at ? 'DEPLOYED' : 'ENLISTED'}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div className="text-right">
+                                        <p className="text-[10px] font-black text-gray-300 uppercase italic">Active Status</p>
+                                    </div>
+                                </div>
+                            ))}
+                            {viewingEventAttendees?.attendees.length === 0 && (
+                                <div className="text-center py-16 opacity-30">
+                                    <Users className="mx-auto text-indigo-300 mb-4 animate-pulse" size={48} />
+                                    <p className="text-xs font-black text-indigo-900 uppercase tracking-widest italic">No signals from the roster.</p>
+                                </div>
+                            )}
+                        </div>
+                    </DialogContent>
+                </Dialog>
+
+                {/* Recruitment Feedback Modal */}
+                <Dialog open={!!feedbackModal} onOpenChange={() => setFeedbackModal(null)}>
+                    <DialogContent className="sm:max-w-[500px] rounded-[3rem] border-none shadow-premium dark:bg-gray-900">
+                        <DialogHeader>
+                            <DialogTitle className="text-3xl font-black uppercase tracking-tighter italic">
+                                {feedbackModal?.status === 'accepted' ? 'Accept Candidate' : 'Decline Intake'}
+                            </DialogTitle>
+                            <DialogDescription className="font-medium text-gray-500">
+                                Sending final recruitment signal to <span className="text-indigo-600 font-black">{feedbackModal?.studentName}</span>
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-6 py-6">
+                            <div className="space-y-3">
+                                <Label className="text-[10px] font-black uppercase text-gray-400 tracking-[0.2em] ml-2">Broadcast Message (Final Feedback)</Label>
+                                <Textarea
+                                    placeholder={feedbackModal?.status === 'accepted' ? "Candidate suitable for the mission. Team access granted." : "Candidate did not meet mission parameters. Signal terminated."}
+                                    value={feedbackMsg}
+                                    onChange={(e) => setFeedbackMsg(e.target.value)}
+                                    className="h-40 px-6 py-5 rounded-[2rem] bg-gray-50 dark:bg-gray-800 border-none font-medium text-gray-600 dark:text-gray-300 text-md shadow-inner focus-visible:ring-indigo-600"
+                                />
+                            </div>
+                        </div>
+                        <DialogFooter className="gap-3 sm:justify-start">
+                            <Button variant="ghost" className="rounded-2xl font-black uppercase tracking-widest text-xs h-14 px-8" onClick={() => setFeedbackModal(null)}>Abort</Button>
+                            <Button 
+                                className={`rounded-2xl font-black uppercase tracking-widest text-xs h-14 px-10 shadow-xl flex-1 ${feedbackModal?.status === 'accepted' ? 'bg-green-600 hover:bg-green-700 shadow-green-100' : 'bg-red-600 hover:bg-red-700 shadow-red-100'}`}
+                                onClick={() => feedbackModal && handleUpdateAppStatus(feedbackModal.appId, feedbackModal.status, feedbackMsg)}
+                            >
+                                Dispatch Signal
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
             </div>
         </AppLayout>
     );

@@ -64,16 +64,23 @@ class ClubController extends Controller
         
         $membership = null;
         $isManager = false;
+        $attendingEventIds = [];
         
         if ($user) {
             $membership = $user->clubMemberships()->where('club_id', $club->id)->first();
             $isManager = $membership && in_array($membership->role, ['president', 'admin']);
+            
+            $attendingEventIds = \App\Models\EventAttendee::where('user_id', $user->id)
+                ->whereIn('event_id', $club->events->pluck('id'))
+                ->pluck('event_id')
+                ->toArray();
         }
 
         return response()->json([
             'club' => $club,
             'membership' => $membership,
-            'is_manager' => $isManager
+            'is_manager' => $isManager,
+            'attending_event_ids' => $attendingEventIds
         ]);
     }
 

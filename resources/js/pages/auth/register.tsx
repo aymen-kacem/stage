@@ -16,7 +16,7 @@ export default function Register() {
         email: '',
         password: '',
         password_confirmation: '',
-        user_type: 'student' as 'student' | 'club' | 'company' | 'sponsor' | 'publisher',
+        user_type: 'student' as 'student' | 'company' | 'sponsor' | 'publisher',
         company_name: '',
         student_level: '',
     });
@@ -93,7 +93,6 @@ export default function Register() {
                                 </SelectTrigger>
                                 <SelectContent className="bg-black border-white/10 rounded-2xl p-2 text-white overflow-hidden">
                                     <SelectItem value="student" className="p-4 rounded-xl hover:bg-indigo-600 focus:bg-indigo-600 transition-all cursor-pointer text-white">Student</SelectItem>
-                                    <SelectItem value="club" className="p-4 rounded-xl hover:bg-indigo-600 focus:bg-indigo-600 transition-all cursor-pointer text-white">Club / Association</SelectItem>
                                     <SelectItem value="company" className="p-4 rounded-xl hover:bg-indigo-600 focus:bg-indigo-600 transition-all cursor-pointer text-white">Company</SelectItem>
                                     <SelectItem value="sponsor" className="p-4 rounded-xl hover:bg-indigo-600 focus:bg-indigo-600 transition-all cursor-pointer text-white">Sponsor</SelectItem>
                                     <SelectItem value="publisher" className="p-4 rounded-xl hover:bg-indigo-600 focus:bg-indigo-600 transition-all cursor-pointer text-white">University</SelectItem>
@@ -105,16 +104,14 @@ export default function Register() {
                         <div className="space-y-2">
                             <Label htmlFor="name" className="flex items-center gap-2">
                                 <User size={12} className="text-indigo-400" />
-                                {formData.user_type === 'club' ? 'Club Name' :
-                                    formData.user_type === 'publisher' ? 'Admin Name' :
-                                        'Full Name'}
+                                {formData.user_type === 'publisher' ? 'Admin Name' : 'Full Name'}
                             </Label>
                             <Input
                                 id="name"
                                 name="name"
                                 type="text"
                                 required
-                                placeholder={formData.user_type === 'club' ? 'Robotics Nexus' : 'Entity Name...'}
+                                placeholder="Entity Name..."
                                 value={formData.name}
                                 onChange={handleChange}
                             />

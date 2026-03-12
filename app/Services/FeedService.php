@@ -44,6 +44,7 @@ class FeedService
             'content' => $data['content'],
             'media_path' => $data['media_path'] ?? null,
             'media_type' => $data['media_type'] ?? null,
+            'opportunity_id' => $data['opportunity_id'] ?? null,
         ]);
     }
 

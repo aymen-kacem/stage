@@ -6,14 +6,28 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Calendar, Mail, User, Video, Code, ChevronLeft, MessageSquare } from 'lucide-react';
+import { Calendar, Mail, User, Video, Code, ChevronLeft, MessageSquare, Newspaper, Loader2 } from 'lucide-react';
 import axios from 'axios';
+import PostCard from '@/components/feed/PostCard';
 
 export default function UserShow({ id }: { id: string }) {
-    const { token } = useAuth();
+    const { token, user } = useAuth();
     const [profile, setProfile] = useState<any>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+
+    const [posts, setPosts] = useState<any[]>([]);
+    const [postsLoading, setPostsLoading] = useState(false);
+    
+    // Hooks must be at the top level
+    const [isFollowed, setIsFollowed] = useState(false);
+    const [isFollowing, setIsFollowing] = useState(false);
+
+    useEffect(() => {
+        if (profile) {
+            setIsFollowed(profile.is_followed);
+        }
+    }, [profile]);
 
     useEffect(() => {
         if (!id || !token) return;
@@ -25,6 +39,7 @@ export default function UserShow({ id }: { id: string }) {
             .then(res => {
                 setProfile(res.data);
                 setLoading(false);
+                fetchPosts(res.data.id);
             })
             .catch(err => {
                 console.error('Failed to fetch profile', err);
@@ -32,6 +47,20 @@ export default function UserShow({ id }: { id: string }) {
                 setLoading(false);
             });
     }, [id, token]);
+
+    const fetchPosts = async (authorId: number) => {
+        setPostsLoading(true);
+        try {
+            const response = await axios.get(`/api/posts/author/${authorId}?type=user`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            setPosts(response.data.data);
+        } catch (error) {
+            console.error('Failed to fetch posts', error);
+        } finally {
+            setPostsLoading(false);
+        }
+    };
 
     const breadcrumbs = [
         { title: 'Friends', href: '/friends' },
@@ -62,7 +91,36 @@ export default function UserShow({ id }: { id: string }) {
         );
     }
 
-    const isSponsor = profile.user_type === 'sponsor';
+    const isCorporate = ['sponsor', 'company', 'university', 'publisher'].includes(profile.user_type);
+
+    const toggleFollow = async () => {
+        if (!token) return;
+        setIsFollowing(true);
+        try {
+            if (isFollowed) {
+                await axios.delete(`/api/follow/${id}`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                setIsFollowed(false);
+            } else {
+                await axios.post(`/api/follow/${id}`, {}, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                setIsFollowed(true);
+            }
+        } catch (error) {
+            console.error('Follow toggle failed', error);
+        } finally {
+            setIsFollowing(false);
+        }
+    };
+
+    const getRoleLabel = () => {
+        if (profile.user_type === 'university' || profile.user_type === 'publisher') return 'Official Publisher';
+        if (profile.user_type === 'company') return 'Corporate Partner';
+        if (profile.user_type === 'sponsor') return 'Event Sponsor';
+        return profile.student_level || 'Student';
+    };
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -90,18 +148,27 @@ export default function UserShow({ id }: { id: string }) {
                                         <h1 className="text-3xl font-black text-gray-900 dark:text-white uppercase tracking-tighter">
                                             {profile.company_name || profile.name}
                                         </h1>
-                                        <Badge className={isSponsor ? "bg-amber-100 text-amber-700 hover:bg-amber-100" : "bg-indigo-100 text-indigo-700 hover:bg-indigo-100"}>
-                                            {isSponsor ? 'University Partner' : profile.student_level || 'Student'}
+                                        <Badge className={isCorporate ? "bg-amber-100 text-amber-700 hover:bg-amber-100" : "bg-indigo-100 text-indigo-700 hover:bg-indigo-100"}>
+                                            {getRoleLabel()}
                                         </Badge>
                                     </div>
                                     <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 mt-2 text-sm text-gray-500">
-                                        <span className="flex items-center"><Mail className="mr-1.5 h-4 w-4" /> {profile.email || 'Private Email'}</span>
+                                        <span className="flex items-center"><Mail className="mr-1.5 h-4 w-4" /> {profile.email || 'Official Channel'}</span>
                                         <span className="flex items-center"><Calendar className="mr-1.5 h-4 w-4" /> Joined {new Date(profile.created_at).toLocaleDateString()}</span>
                                     </div>
                                 </div>
-                                <div className="mt-6 md:mt-0">
-                                    <Button className="rounded-full px-8 bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-100 dark:shadow-none">
-                                        <MessageSquare className="mr-2 h-4 w-4" /> Send Message
+                                <div className="mt-6 md:mt-0 flex gap-2">
+                                    {isCorporate && user?.user_type === 'student' && (
+                                        <Button
+                                            className={`rounded-full px-8 transition-all ${isFollowed ? 'bg-gray-100 text-gray-900 hover:bg-gray-200 shadow-none' : 'bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-100'}`}
+                                            onClick={toggleFollow}
+                                            disabled={isFollowing}
+                                        >
+                                            {isFollowed ? 'Following' : 'Follow'}
+                                        </Button>
+                                    )}
+                                    <Button variant="outline" className="rounded-full px-8 border-2">
+                                        <MessageSquare className="mr-2 h-4 w-4" /> Message
                                     </Button>
                                 </div>
                             </div>
@@ -176,7 +243,7 @@ export default function UserShow({ id }: { id: string }) {
                                 </Card>
                             )}
 
-                            {!isSponsor && (
+                            {!isCorporate && (
                                 <Card className="rounded-[2rem] border-none shadow-premium bg-gradient-to-br from-indigo-50 to-white dark:from-gray-800 dark:to-gray-900">
                                     <CardHeader>
                                         <CardTitle className="text-sm font-bold">Network Summary</CardTitle>
@@ -196,6 +263,41 @@ export default function UserShow({ id }: { id: string }) {
                                 </Card>
                             )}
                         </div>
+                    </div>
+
+                    {/* Posts Feed Section */}
+                    <div className="mt-12 space-y-8">
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-4">
+                                <div className="p-3 bg-indigo-600 rounded-2xl text-white shadow-lg shadow-indigo-100">
+                                    <Newspaper size={20} />
+                                </div>
+                                <div>
+                                    <h2 className="text-2xl font-black italic tracking-tighter uppercase">Activity Feed</h2>
+                                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Broadcasts and Signals</p>
+                                </div>
+                            </div>
+                            <Badge className="bg-gray-100 text-gray-500 border-none font-black px-4 py-2 rounded-full">
+                                {posts.length} TRANSMISSIONS
+                            </Badge>
+                        </div>
+
+                        {postsLoading ? (
+                            <div className="py-20 flex flex-col items-center justify-center bg-white rounded-[3rem] shadow-premium">
+                                <Loader2 className="h-10 w-10 animate-spin text-indigo-600 mb-4" />
+                                <p className="text-[10px] font-black uppercase tracking-[0.4em] text-gray-300">Synchronizing Signals</p>
+                            </div>
+                        ) : posts.length > 0 ? (
+                            <div className="space-y-8 max-w-2xl mx-auto">
+                                {posts.map(post => (
+                                    <PostCard key={post.id} post={post} currentUserToken={token || ''} />
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="py-20 text-center bg-white rounded-[4rem] shadow-premium border-2 border-dashed border-gray-50">
+                                <p className="font-black text-gray-300 uppercase tracking-widest text-xs">No activity detected on this frequency.</p>
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>

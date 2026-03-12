@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import AppLayout from '@/layouts/app-layout';
 import { Users, Briefcase, Megaphone, TrendingUp, Search, UserCheck } from 'lucide-react';
 import axios from 'axios';
+import CreatePostModal from '@/components/feed/CreatePostModal';
 
 const breadcrumbs = [{ title: 'Recruiter Suite', href: '/company/dashboard' }];
 
@@ -44,9 +45,12 @@ export default function CompanyDashboard() {
                             <h1 className="text-3xl font-black text-gray-900 dark:text-white uppercase tracking-tighter">Recruiter Suite</h1>
                             <p className="text-gray-500">Manage your talent pipeline and campus partnerships.</p>
                         </div>
-                        <Button className="rounded-full bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-200">
-                            <Briefcase className="mr-2 h-4 w-4" /> Post New Internship
-                        </Button>
+                        <div className="flex gap-4">
+                            <CreatePostModal token={token || ''} user={user} />
+                            <Button className="rounded-full bg-indigo-600 hover:bg-indigo-700 shadow-lg h-12 px-8 font-bold italic uppercase tracking-wider text-xs">
+                                <Briefcase className="mr-2 h-4 w-4" /> Post New Internship
+                            </Button>
+                        </div>
                     </div>
 
                     {/* Stats Grid */}

@@ -91,13 +91,22 @@ class JobApplicationController extends Controller
             'feedback_message' => $request->feedback_message ?? $application->feedback_message,
         ]);
 
+        // If accepted for a club role, make them a member
+        if ($application->status === 'accepted' && $application->club_role_opening_id) {
+            $clubId = $application->roleOpening->club_id;
+            \App\Models\ClubMember::updateOrCreate(
+                ['club_id' => $clubId, 'user_id' => $application->user_id],
+                ['role' => 'member', 'status' => 'active']
+            );
+        }
+
         return response()->json($application);
     }
 
     public function professionalApps()
     {
         $user = Auth::user();
-        if ($user->user_type !== 'company' && $user->user_type !== 'sponsor') {
+        if (!$user->isFollowable()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 

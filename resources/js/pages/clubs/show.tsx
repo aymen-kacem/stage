@@ -10,6 +10,10 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Calendar, Users, CheckCircle, AlertCircle, Loader2, Settings, Trash2, Shield, MapPin, ExternalLink, MessageSquare, Zap, Gift, MoreHorizontal, TrendingUp, Star } from 'lucide-react';
 import ApplyModal from '@/components/ApplyModal';
 import { Input } from '@/components/ui/input';
+import { toast } from 'sonner';
+import { router } from '@inertiajs/react';
+import PostCard from '@/components/feed/PostCard';
+import { Newspaper } from 'lucide-react';
 
 export default function ClubShow({ id }: { id: string }) {
     const [club, setClub] = useState<Club | null>(null);
@@ -22,6 +26,11 @@ export default function ClubShow({ id }: { id: string }) {
     // Application Modal State
     const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
     const [selectedRole, setSelectedRole] = useState<{ id: number, title: string } | null>(null);
+    const [attendingEventId, setAttendingEventId] = useState<number | null>(null);
+    const [attendingEventIds, setAttendingEventIds] = useState<number[]>([]);
+
+    const [posts, setPosts] = useState<any[]>([]);
+    const [postsLoading, setPostsLoading] = useState(false);
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Clubs Hub', href: '/clubs' },
@@ -43,10 +52,26 @@ export default function ClubShow({ id }: { id: string }) {
             setClub(response.data.club);
             setMembership(response.data.membership);
             setIsManager(response.data.is_manager);
+            setAttendingEventIds(response.data.attending_event_ids || []);
+            fetchPosts(response.data.club.id);
         } catch (error) {
             console.error('Failed to fetch club details', error);
         } finally {
             setLoading(false);
+        }
+    };
+
+    const fetchPosts = async (clubId: number) => {
+        setPostsLoading(true);
+        try {
+            const response = await axios.get(`/api/posts/author/${clubId}?type=club`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            setPosts(response.data.data);
+        } catch (error) {
+            console.error('Failed to fetch posts', error);
+        } finally {
+            setPostsLoading(false);
         }
     };
 
@@ -81,6 +106,32 @@ export default function ClubShow({ id }: { id: string }) {
             fetchClubDetails();
         } catch (error) {
             console.error('Remove member failed', error);
+        }
+    };
+
+    const handleAttendEvent = async (eventId: number) => {
+        if (!token) {
+            toast.error("Please login to register for this event.");
+            router.visit('/login');
+            return;
+        }
+
+        setAttendingEventId(eventId);
+        try {
+            await axios.post(`/api/events/${eventId}/attend`, {}, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            toast.success("Roster updated. You are enlisted for this operation!");
+            fetchClubDetails();
+        } catch (error: any) {
+            if (error.response?.status === 409 && error.response?.data?.message.includes('already registered')) {
+                setAttendingEventIds(prev => [...prev].includes(eventId) ? prev : [...prev, eventId]);
+                toast.info("Status synchronized. You are already on the roster.");
+            } else {
+                toast.error(error.response?.data?.message || "Deployment failed. Try again.");
+            }
+        } finally {
+            setAttendingEventId(null);
         }
     };
 
@@ -204,7 +255,7 @@ export default function ClubShow({ id }: { id: string }) {
                     <div className="lg:col-span-8 space-y-10">
                         {/* Tabs Navigation */}
                         <div className="flex gap-8 border-b border-gray-100 dark:border-gray-800 pb-2">
-                            {['about', 'events', 'recruitment', 'members'].map(tab => (
+                            {['about', 'broadcasts', 'events', 'recruitment', 'members'].map(tab => (
                                 <button
                                     key={tab}
                                     onClick={() => setActiveTab(tab)}
@@ -248,16 +299,72 @@ export default function ClubShow({ id }: { id: string }) {
                         )}
 
                         {activeTab === 'events' && (
-                            <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500">
+                            <div className="space-y-10 animate-in slide-in-from-bottom-4 duration-500">
                                 <div className="flex justify-between items-center">
-                                    <h3 className="text-2xl font-black">Upcoming Roadmap</h3>
-                                    <Button variant="ghost" className="text-indigo-600 font-bold">View History</Button>
+                                    <div className="space-y-1">
+                                        <h3 className="text-3xl font-black uppercase tracking-tighter italic">Upcoming Roadmap</h3>
+                                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Active Operations & Gatherings</p>
+                                    </div>
+                                    <Badge className="bg-indigo-50 text-indigo-600 border-none px-4 py-2 font-black text-[10px] uppercase tracking-widest">{club.events?.length || 0} Scheduled</Badge>
                                 </div>
-                                <div className="bg-white dark:bg-gray-900 rounded-[3rem] p-16 text-center border-2 border-dashed border-gray-100">
-                                    <Calendar size={64} className="text-gray-200 mx-auto mb-6" />
-                                    <h4 className="text-xl font-bold text-gray-900">Quiet Period</h4>
-                                    <p className="text-gray-400 mt-2">The club hasn't scheduled any upcoming events yet.</p>
-                                    <Button className="mt-8 rounded-full px-8 bg-gray-100 text-gray-600 hover:bg-gray-200">Notify Me of Events</Button>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                    {club.events && club.events.length > 0 ? (
+                                        club.events.map((event: any) => (
+                                            <div key={event.id} className="group relative bg-white dark:bg-gray-900 rounded-[3rem] overflow-hidden shadow-premium border border-gray-50 dark:border-gray-800 transition-all hover:shadow-2xl hover:-translate-y-2">
+                                                <div className="h-48 relative overflow-hidden">
+                                                    <img 
+                                                        src={event.banner_image || `https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&q=80&w=2070`} 
+                                                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                                                        alt={event.title}
+                                                    />
+                                                    <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent" />
+                                                    <div className="absolute top-6 left-6 flex flex-col gap-2">
+                                                        <Badge className="w-fit bg-white/20 backdrop-blur-md text-white border-white/30 font-black text-[10px] px-3 py-1">
+                                                            {new Date(event.start_time).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                                                        </Badge>
+                                                        <Badge className="w-fit bg-indigo-600 text-white border-none font-black text-[10px] px-3 py-1">
+                                                            {event.ticket_price > 0 ? `$${event.ticket_price}` : 'FREE ENTRY'}
+                                                        </Badge>
+                                                    </div>
+                                                </div>
+                                                <div className="p-8 space-y-6">
+                                                    <div>
+                                                        <h4 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight italic mb-2">{event.title}</h4>
+                                                        <p className="text-sm text-gray-500 line-clamp-2 font-medium">{event.description || "Mission details classified. Attend to learn more."}</p>
+                                                    </div>
+                                                    <div className="flex items-center justify-between pt-4 border-t border-gray-50 dark:border-gray-800">
+                                                        <div className="space-y-1">
+                                                            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Deployment Rank</p>
+                                                            <div className="flex items-center gap-2">
+                                                                <div className="flex -space-x-2">
+                                                                    {[1, 2, 3].map(i => (
+                                                                        <div key={i} className="h-6 w-6 rounded-full border-2 border-white bg-indigo-100 flex items-center justify-center text-[8px] font-bold">U{i}</div>
+                                                                    ))}
+                                                                </div>
+                                                                <span className="text-xs font-bold text-gray-600">
+                                                                    {event.attendees_count || 0} / {event.max_capacity || '∞'} Spots
+                                                                </span>
+                                                            </div>
+                                                        </div>
+                                                        <Button 
+                                                            onClick={() => handleAttendEvent(event.id)}
+                                                            disabled={attendingEventId === event.id || (event.max_capacity && event.attendees_count >= event.max_capacity) || attendingEventIds.includes(event.id)}
+                                                            className={`rounded-2xl px-8 h-12 transition-all font-black text-[10px] uppercase tracking-widest shadow-xl ${attendingEventIds.includes(event.id) ? 'bg-green-600 text-white hover:bg-green-700' : 'bg-black text-white hover:bg-indigo-600'}`}
+                                                        >
+                                                            {attendingEventId === event.id ? <Loader2 className="animate-spin h-4 w-4" /> : attendingEventIds.includes(event.id) ? 'Already Enlisted' : 'Join Roster'}
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))
+                                    ) : (
+                                        <div className="md:col-span-2 bg-white dark:bg-gray-900 rounded-[3rem] p-20 text-center border-2 border-dashed border-gray-100 dark:border-gray-800">
+                                            <Calendar size={64} className="text-gray-100 mx-auto mb-6 animate-pulse" />
+                                            <h4 className="text-2xl font-black text-gray-900 dark:text-white italic uppercase tracking-tighter">Quiet Period</h4>
+                                            <p className="text-gray-400 mt-2 font-medium text-lg">The club hasn't scheduled any upcoming operations yet.</p>
+                                            <Button className="mt-10 rounded-[2rem] px-12 h-14 bg-indigo-50 text-indigo-600 hover:bg-indigo-600 hover:text-white font-black uppercase text-xs tracking-widest transition-all">Notify Me of Events</Button>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         )}
@@ -390,6 +497,37 @@ export default function ClubShow({ id }: { id: string }) {
                                     </div>
                                 ) : (
                                     <p className="text-center text-gray-400 py-10">Sign in to view members.</p>
+                                )}
+                            </div>
+                        )}
+
+                        {activeTab === 'broadcasts' && (
+                            <div className="space-y-10 animate-in slide-in-from-bottom-4 duration-500">
+                                <div className="flex justify-between items-center">
+                                    <div className="space-y-1">
+                                        <h3 className="text-3xl font-black uppercase tracking-tighter italic">Broadcast Timeline</h3>
+                                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Official Club Signals & Updates</p>
+                                    </div>
+                                    <Badge className="bg-indigo-50 text-indigo-600 border-none px-4 py-2 font-black text-[10px] uppercase tracking-widest">{posts.length} TRANSMISSIONS</Badge>
+                                </div>
+
+                                {postsLoading ? (
+                                    <div className="py-20 flex flex-col items-center justify-center bg-white rounded-[3rem] shadow-premium">
+                                        <Loader2 className="h-10 w-10 animate-spin text-indigo-600 mb-4" />
+                                        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-gray-300">Scanning Frequencies</p>
+                                    </div>
+                                ) : posts.length > 0 ? (
+                                    <div className="space-y-8 max-w-2xl mx-auto">
+                                        {posts.map(post => (
+                                            <PostCard key={post.id} post={post} currentUserToken={token || ''} />
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="py-20 text-center bg-white rounded-[4rem] shadow-premium border-2 border-dashed border-gray-50">
+                                        <Newspaper size={48} className="text-gray-100 mx-auto mb-6" />
+                                        <h4 className="text-2xl font-black text-gray-900 italic uppercase tracking-tighter">Frequency Silent</h4>
+                                        <p className="text-gray-400 mt-2 font-medium">This club hasn't broadcasted any signals yet.</p>
+                                    </div>
                                 )}
                             </div>
                         )}

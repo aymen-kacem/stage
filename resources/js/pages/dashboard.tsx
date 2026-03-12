@@ -60,7 +60,7 @@ export default function Dashboard() {
         if (user) {
             if (user.user_type === 'company') { router.visit('/company/dashboard'); return; }
             if (user.user_type === 'sponsor') { router.visit('/sponsor/dashboard'); return; }
-            if (user.user_type === 'publisher') { router.visit('/publisher/dashboard'); return; }
+            if (['university', 'publisher'].includes(user.user_type)) { router.visit('/university/dashboard'); return; }
         }
 
         if (token) {

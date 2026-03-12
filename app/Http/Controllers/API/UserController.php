@@ -48,7 +48,9 @@ class UserController extends Controller
             if ($type === 'student') {
                 $query->where('user_type', 'student');
             } elseif ($type === 'corporate') {
-                $query->whereIn('user_type', ['company', 'sponsor']);
+                $query->whereIn('user_type', ['company', 'sponsor', 'university', 'publisher']);
+            } elseif ($type === 'university' || $type === 'publisher') {
+                $query->whereIn('user_type', ['university', 'publisher']);
             }
 
             $users = $query->get(['id', 'name', 'email', 'bio', 'user_type', 'company_logo', 'company_name', 'created_at'])

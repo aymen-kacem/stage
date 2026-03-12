@@ -56,11 +56,12 @@ class EventService
             throw new \Exception('You are already registered for this event.');
         }
 
+        $uuid = Str::uuid();
         return EventAttendee::create([
             'event_id' => $eventId,
             'user_id' => $userId,
-            'qr_code' => Str::uuid(), // Generate unique digital ticket
-            'status' => 'confirmed'
+            'qr_code' => $uuid,
+            'qr_code_data' => $uuid, // Fallback for original unique column
         ]);
     }
 

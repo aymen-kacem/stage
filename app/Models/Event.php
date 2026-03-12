@@ -21,7 +21,7 @@ class Event extends Model
     public function users()
     {
         return $this->belongsToMany(User::class, 'event_attendees')
-            ->withPivot('qr_code_data')
+            ->withPivot('qr_code', 'status', 'checked_in_at')
             ->withTimestamps();
     }
 }

@@ -69,9 +69,11 @@ export default function PostCard({ post: initialPost, currentUserToken }: PostCa
         toast.success('Link copied to clipboard!', { icon: <Share2 className="text-green-500" /> });
     };
 
-    const authorName = (post.author as any).name || (post.author as any).company_name;
+    const authorName = (post.author as any).company_name || (post.author as any).name;
     const authorImage = (post.author as any).profile_photo_url || (post.author as any).company_logo || (post.author as any).logo;
     const isClub = post.author_type.includes('Club');
+    const isInstitutional = !isClub && ['sponsor', 'company', 'university'].includes((post.author as any).user_type);
+    const institutionalRole = (post.author as any).user_type;
 
     return (
         <motion.div
@@ -102,6 +104,11 @@ export default function PostCard({ post: initialPost, currentUserToken }: PostCa
                                     {authorName}
                                 </span>
                                 {isClub && <Badge className="bg-blue-50 text-blue-600 h-5 px-2 rounded-lg text-[9px] font-black border-none">CLUB</Badge>}
+                                {isInstitutional && (
+                                    <Badge className={`${institutionalRole === 'university' ? 'bg-indigo-50 text-indigo-600' : 'bg-amber-50 text-amber-600'} h-5 px-2 rounded-lg text-[9px] font-black border-none`}>
+                                        {institutionalRole === 'university' ? 'UNIVERSITY' : (institutionalRole === 'company' ? 'PARTNER' : 'SPONSOR')}
+                                    </Badge>
+                                )}
                                 {isEliteAuthor && <Badge className="bg-amber-50 text-amber-600 h-5 px-2 rounded-lg text-[9px] font-black border-none flex items-center gap-1"><Zap size={8} fill="currentColor" /> ELITE</Badge>}
                             </div>
                             <span className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">
@@ -132,6 +139,25 @@ export default function PostCard({ post: initialPost, currentUserToken }: PostCa
                                     <img src={post.media_path} alt="Content" className="w-full object-cover max-h-[600px] transition-transform duration-700 group-hover/media:scale-110" />
                                 )}
                                 <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover/media:opacity-100 transition-opacity duration-300 pointer-events-none" />
+                            </motion.div>
+                        )}
+                        
+                        {post.offer && (
+                            <motion.div
+                                initial={{ opacity: 0, y: 10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                className="mt-6 border border-indigo-100 dark:border-indigo-900/40 bg-indigo-50/50 dark:bg-indigo-900/10 p-6 rounded-[2rem]"
+                            >
+                                <div className="flex items-center gap-2 mb-2">
+                                    <Badge className="bg-indigo-600 text-white font-black uppercase text-[10px] tracking-widest px-2 py-0.5 border-none">
+                                        {post.offer.type === 'job' ? 'Career Opportunity' : post.offer.type === 'internship' ? 'Internship' : post.offer.type === 'discount' ? 'Exclusive Deal' : 'Service'}
+                                    </Badge>
+                                </div>
+                                <h4 className="font-black text-xl italic uppercase tracking-tighter text-gray-900 dark:text-white mb-2">{post.offer.title}</h4>
+                                <p className="text-sm font-medium text-gray-600 dark:text-gray-400 line-clamp-2">{post.offer.description}</p>
+                                <Button className="mt-4 w-full md:w-auto rounded-xl bg-black hover:bg-indigo-600 text-white font-bold text-xs uppercase tracking-widest transition-all">
+                                    View Details
+                                </Button>
                             </motion.div>
                         )}
                     </AnimatePresence>
