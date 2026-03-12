@@ -1,10 +1,12 @@
 import { Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
-import { useAuth } from '../../contexts/AuthContext';
-import { Button } from '../../components/ui/button';
-import { Input } from '../../components/ui/input';
-import { Label } from '../../components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
+import { useAuth } from '@/contexts/AuthContext';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { motion } from 'framer-motion';
+import AuthSimpleLayout from '@/layouts/auth/auth-simple-layout';
+import { ArrowRight, Loader2, Key, Mail } from 'lucide-react';
 
 export default function Login() {
     const { login } = useAuth();
@@ -25,6 +27,7 @@ export default function Login() {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    'Accept': 'application/json',
                 },
                 body: JSON.stringify(formData),
             });
@@ -33,12 +36,18 @@ export default function Login() {
 
             if (response.ok) {
                 login(data.user, data.token);
-                window.location.href = '/profile';
+                window.location.href = '/dashboard';
             } else {
-                setErrors(data);
+                // Handle Laravel validation format or generic message
+                const processedErrors = data.errors || data;
+                setErrors(processedErrors);
+
+                if (data.message && !processedErrors.general) {
+                    setErrors(prev => ({ ...prev, general: data.message }));
+                }
             }
         } catch (error) {
-            setErrors({ general: 'An error occurred during login' });
+            setErrors({ general: 'An error occurred during synchronization sequence' });
         } finally {
             setLoading(false);
         }
@@ -52,61 +61,73 @@ export default function Login() {
     };
 
     return (
-        <>
-            <Head title="Login" />
+        <AuthSimpleLayout
+            title="Log In"
+            description="Welcome back. Please enter your credentials to access your account."
+        >
+            <form onSubmit={handleSubmit} className="space-y-10">
+                <div className="space-y-6">
+                    <div className="space-y-2">
+                        <Label htmlFor="email" className="flex items-center gap-2">
+                            <Mail size={12} className="text-indigo-400" /> Email Address
+                        </Label>
+                        <Input
+                            id="email"
+                            name="email"
+                            type="email"
+                            required
+                            placeholder="entity@nexus.edu"
+                            value={formData.email}
+                            onChange={handleChange}
+                        />
+                        {errors.email && <p className="text-[10px] font-bold text-red-400 uppercase tracking-widest mt-2">{errors.email}</p>}
+                    </div>
 
-            <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 py-12 px-4 sm:px-6 lg:px-8">
-                <Card className="w-full max-w-md">
-                    <CardHeader className="space-y-1">
-                        <CardTitle className="text-2xl text-center">Sign in</CardTitle>
-                        <CardDescription className="text-center">
-                            Enter your credentials to access your account
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <form onSubmit={handleSubmit} className="space-y-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="email">Email</Label>
-                                <Input
-                                    id="email"
-                                    name="email"
-                                    type="email"
-                                    required
-                                    value={formData.email}
-                                    onChange={handleChange}
-                                />
-                                {errors.email && <p className="text-sm text-red-600">{errors.email}</p>}
-                            </div>
-
-                            <div className="space-y-2">
-                                <Label htmlFor="password">Password</Label>
-                                <Input
-                                    id="password"
-                                    name="password"
-                                    type="password"
-                                    required
-                                    value={formData.password}
-                                    onChange={handleChange}
-                                />
-                                {errors.password && <p className="text-sm text-red-600">{errors.password}</p>}
-                            </div>
-
-                            {errors.general && <p className="text-sm text-red-600">{errors.general}</p>}
-
-                            <Button type="submit" className="w-full" disabled={loading}>
-                                {loading ? 'Signing in...' : 'Sign in'}
-                            </Button>
-                        </form>
-
-                        <div className="mt-4 text-center text-sm">
-                            Don't have an account?{' '}
-                            <Link href="/register" className="text-primary hover:underline">
-                                Sign up
+                    <div className="space-y-2">
+                        <div className="flex justify-between items-end mb-2">
+                            <Label htmlFor="password" className="flex items-center gap-2">
+                                <Key size={12} className="text-indigo-400" /> Password
+                            </Label>
+                            <Link href="/forgot-password" className="text-[9px] font-black uppercase tracking-widest text-indigo-400 hover:text-white transition-colors">
+                                Forgot Password?
                             </Link>
                         </div>
-                    </CardContent>
-                </Card>
-            </div>
-        </>
+                        <Input
+                            id="password"
+                            name="password"
+                            type="password"
+                            required
+                            placeholder="••••••••"
+                            value={formData.password}
+                            onChange={handleChange}
+                        />
+                        {errors.password && <p className="text-[10px] font-bold text-red-400 uppercase tracking-widest mt-2">{errors.password}</p>}
+                    </div>
+                </div>
+
+                {errors.general && (
+                    <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-[10px] font-black uppercase tracking-widest text-center">
+                        {errors.general}
+                    </div>
+                )}
+
+                <Button type="submit" className="w-full relative group overflow-hidden" disabled={loading}>
+                    <span className="relative z-10 flex items-center justify-center gap-3">
+                        {loading ? <Loader2 className="animate-spin" /> : 'Log In'}
+                        {!loading && <ArrowRight size={20} className="group-hover:translate-x-2 transition-transform" />}
+                    </span>
+                    <div className="absolute inset-0 bg-gradient-to-r from-indigo-600 to-purple-600 opacity-0 group-hover:opacity-100 transition-opacity" />
+                </Button>
+
+                <div className="pt-8 text-center">
+                    <p className="text-sm font-medium text-gray-500">
+                        New entity?{' '}
+                        <Link href="/register" className="text-white font-black italic uppercase tracking-tighter hover:text-indigo-400 transition-colors ml-2">
+                            Create Account
+                        </Link>
+                    </p>
+                </div>
+            </form>
+        </AuthSimpleLayout>
     );
 }

@@ -3,59 +3,78 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
-use App\Models\Course;
-use App\Models\Offer;
-use App\Models\Announcement;
+use App\Services\FeedService;
+use App\Repositories\FeedRepository;
+use App\DTOs\PostDTO;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Exception;
 
 class FeedController extends Controller
 {
+    protected FeedService $feedService;
+    protected FeedRepository $feedRepository;
+
+    public function __construct(FeedService $feedService, FeedRepository $feedRepository)
+    {
+        $this->feedService = $feedService;
+        $this->feedRepository = $feedRepository;
+    }
+
+    /**
+     * Get the campus feed.
+     */
     public function index(Request $request)
     {
-        $user = $request->user();
-        if ($user->user_type !== 'student') {
-            return response()->json(['message' => 'Feed is primarily for students.'], 403);
+        $posts = $this->feedRepository->getCampusFeed(Auth::id(), (int)$request->get('per_page', 10));
+        return response()->json($posts);
+    }
+
+    /**
+     * Create a new post.
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'content' => 'required|string',
+            'author_id' => 'required|integer',
+            'author_type' => 'required|string|in:user,club',
+            'media_path' => 'nullable|string',
+            'media_type' => 'nullable|string',
+        ]);
+
+        try {
+            $dto = new PostDTO($validated);
+            $post = $this->feedService->createPost($dto->toArray(), Auth::user());
+            
+            return response()->json($post->load('author'), 201);
+        } catch (Exception $e) {
+            return response()->json(['message' => 'Failed to create post', 'error' => $e->getMessage()], 403);
         }
+    }
 
-        $friendIds = $user->friends()->pluck('id');
-        $followedSponsorIds = $user->follows()->pluck('sponsor_id');
+    /**
+     * Like/Unlike a post.
+     */
+    public function toggleLike($postId)
+    {
+        $isLiked = $this->feedService->toggleLike((int)$postId, Auth::id());
+        return response()->json(['liked' => $isLiked]);
+    }
 
-        // Get Recent Courses from Friends
-        $courses = Course::whereIn('user_id', $friendIds)
-            ->with('user:id,name')
-            ->latest()
-            ->limit(5)
-            ->get()
-            ->map(function($item) {
-                $item->feed_type = 'course';
-                return $item;
-            });
+    /**
+     * Comment on a post.
+     */
+    public function comment(Request $request, $postId)
+    {
+        $validated = $request->validate(['content' => 'required|string']);
 
-        // Get Recent Offers from Followed Sponsors
-        $offers = Offer::whereIn('user_id', $followedSponsorIds)
-            ->with('user:id,name,company_name')
-            ->latest()
-            ->limit(5)
-            ->get()
-            ->map(function($item) {
-                $item->feed_type = 'offer';
-                return $item;
-            });
-
-        // Get Recent Announcements (Friends or Followed Sponsors)
-        $announcements = Announcement::whereIn('user_id', $friendIds->merge($followedSponsorIds))
-            ->with('user:id,name,user_type,company_name')
-            ->latest()
-            ->limit(5)
-            ->get()
-            ->map(function($item) {
-                $item->feed_type = 'announcement';
-                return $item;
-            });
-
-        // Merge and sort by created_at
-        $feed = $courses->concat($offers)->concat($announcements)->sortByDesc('created_at')->values();
-
-        return response()->json($feed);
+        try {
+            $comment = $this->feedService->comment((int)$postId, Auth::id(), $validated['content']);
+            return response()->json($comment->load('user'), 201);
+        } catch (Exception $e) {
+            return response()->json(['message' => 'Failed to add comment', 'error' => $e->getMessage()], 500);
+        }
     }
 }
+

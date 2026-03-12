@@ -8,16 +8,24 @@ use Illuminate\Http\Request;
 
 class OfferController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        // Publicly visible to all authenticated users
-        $offers = Offer::with('user:id,name,company_name,company_logo')
+        $user = $request->user();
+
+        // Visible to all if not a student
+        $query = Offer::with('user:id,name,company_name,company_logo')
             ->where(function($query) {
                 $query->whereNull('valid_until')
                       ->orWhere('valid_until', '>', now());
-            })
-            ->latest()
-            ->get();
+            });
+
+        // For students, restrict to followed corporate accounts as requested
+        if ($user && $user->user_type === 'student') {
+            $followedIds = $user->follows()->pluck('sponsor_id');
+            $query->whereIn('user_id', $followedIds);
+        }
+
+        $offers = $query->latest()->get();
 
         return response()->json($offers);
     }
@@ -32,8 +40,8 @@ class OfferController extends Controller
             'valid_until' => 'nullable|date',
         ]);
 
-        if ($request->user()->user_type !== 'sponsor') {
-            return response()->json(['message' => 'Only sponsors can publish offers.'], 403);
+        if (!in_array($request->user()->user_type, ['sponsor', 'company'])) {
+            return response()->json(['message' => 'Only sponsors and companies can publish offers.'], 403);
         }
 
         $offer = Offer::create([
@@ -57,5 +65,13 @@ class OfferController extends Controller
         $offer->delete();
 
         return response()->json(['message' => 'Offer deleted successfully.']);
+    }
+    public function myOffers(Request $request)
+    {
+        $offers = Offer::where('user_id', $request->user()->id)
+            ->latest()
+            ->get();
+
+        return response()->json($offers);
     }
 }

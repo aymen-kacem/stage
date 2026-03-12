@@ -15,12 +15,20 @@ class AnnouncementController extends Controller
         $friendIds = $user->friends()->pluck('id');
 
         // Logic:
-        // 1. All announcements from sponsors (public)
+        // 1. All announcements from publishers, sponsors, and companies
         // 2. Announcements from friends (privacy)
         // 3. Own announcements
         $announcements = Announcement::whereHas('user', function ($query) use ($user, $friendIds) {
-            $query->where('user_type', 'sponsor')
+            $query->whereIn('user_type', ['sponsor', 'publisher', 'company'])
                   ->orWhereIn('id', $friendIds->push($user->id));
+            
+            // If user has a university, prioritize publisher news from that university
+            if ($user->university_id) {
+                $query->orWhere(function($q) use ($user) {
+                    $q->where('user_type', 'publisher')
+                      ->where('university_id', $user->university_id);
+                });
+            }
         })
         ->with('user:id,name,user_type,company_name')
         ->latest()

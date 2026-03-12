@@ -1,0 +1,10 @@
+﻿Database users count breakdown:
+Type: 'student', Count: 4
+Type: 'company', Count: 1
+Type: 'sponsor', Count: 1
+
+All Student Users:
+ID: 8, Name: 'Aymen', Email: 'aymen@gmail.com', UserType: 'student', Skills: ["software"]
+ID: 9, Name: 'Amir kacem', Email: 'amir@gmail.com', UserType: 'student', Skills: null
+ID: 10, Name: 'ahmed moumni', Email: 'ahmed@gmail.com', UserType: 'student', Skills: null
+ID: 11, Name: 'Racem bouattour', Email: 'racem@gmail.com', UserType: 'student', Skills: null

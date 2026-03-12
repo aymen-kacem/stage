@@ -1,69 +1,76 @@
-// Components
-import { login } from '@/routes';
-import { email } from '@/routes/password';
-import { Form, Head } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
-
-import InputError from '@/components/input-error';
-import TextLink from '@/components/text-link';
+import { Head, Link, useForm } from '@inertiajs/react';
+import { motion } from 'framer-motion';
+import AuthSimpleLayout from '@/layouts/auth/auth-simple-layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import AuthLayout from '@/layouts/auth-layout';
+import { Loader2, ArrowRight, ShieldAlert, Mail } from 'lucide-react';
 
 export default function ForgotPassword({ status }: { status?: string }) {
+    const { data, setData, post, processing, errors } = useForm({
+        email: '',
+    });
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        post('/forgot-password');
+    };
+
     return (
-        <AuthLayout
-            title="Forgot password"
-            description="Enter your email to receive a password reset link"
+        <AuthSimpleLayout
+            title="Forgot Password"
+            description="Enter your email address to receive a password reset link."
         >
-            <Head title="Forgot password" />
+            <Head title="Forgot Password" />
 
             {status && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
+                <motion.div
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="mb-8 p-4 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-[10px] font-black uppercase tracking-widest text-center"
+                >
                     {status}
-                </div>
+                </motion.div>
             )}
 
-            <div className="space-y-6">
-                <Form {...email.form()}>
-                    {({ processing, errors }) => (
-                        <>
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
-                                <Input
-                                    id="email"
-                                    type="email"
-                                    name="email"
-                                    autoComplete="off"
-                                    autoFocus
-                                    placeholder="email@example.com"
-                                />
-
-                                <InputError message={errors.email} />
-                            </div>
-
-                            <div className="my-6 flex items-center justify-start">
-                                <Button
-                                    className="w-full"
-                                    disabled={processing}
-                                    data-test="email-password-reset-link-button"
-                                >
-                                    {processing && (
-                                        <LoaderCircle className="h-4 w-4 animate-spin" />
-                                    )}
-                                    Email password reset link
-                                </Button>
-                            </div>
-                        </>
-                    )}
-                </Form>
-
-                <div className="space-x-1 text-center text-sm text-muted-foreground">
-                    <span>Or, return to</span>
-                    <TextLink href={login()}>log in</TextLink>
+            <form onSubmit={handleSubmit} className="space-y-10">
+                <div className="space-y-6">
+                    <div className="space-y-2">
+                        <Label htmlFor="email" className="flex items-center gap-2">
+                            <Mail size={12} className="text-indigo-400" /> Email Address
+                        </Label>
+                        <Input
+                            id="email"
+                            type="email"
+                            name="email"
+                            required
+                            placeholder="entity@nexus.edu"
+                            value={data.email}
+                            onChange={(e) => setData('email', e.target.value)}
+                        />
+                        {errors.email && (
+                            <p className="text-[10px] font-bold text-red-500 uppercase tracking-widest mt-2">{errors.email}</p>
+                        )}
+                    </div>
                 </div>
-            </div>
-        </AuthLayout>
+
+                <Button type="submit" className="w-full relative group overflow-hidden" disabled={processing}>
+                    <span className="relative z-10 flex items-center justify-center gap-3">
+                        {processing ? <Loader2 className="animate-spin" /> : 'Send Reset Link'}
+                        {!processing && <ArrowRight size={20} className="group-hover:translate-x-2 transition-transform" />}
+                    </span>
+                    <div className="absolute inset-0 bg-gradient-to-r from-indigo-600 to-purple-600 opacity-0 group-hover:opacity-100 transition-opacity" />
+                </Button>
+
+                <div className="pt-8 text-center">
+                    <p className="text-sm font-medium text-gray-500">
+                        Remembered your key?{' '}
+                        <Link href="/login" className="text-white font-black italic uppercase tracking-tighter hover:text-indigo-400 transition-colors ml-2">
+                            Back to Log In
+                        </Link>
+                    </p>
+                </div>
+            </form>
+        </AuthSimpleLayout>
     );
 }

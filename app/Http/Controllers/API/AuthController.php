@@ -19,6 +19,9 @@ class AuthController extends Controller
                 'name' => 'required|string|max:255',
                 'email' => 'required|string|email|max:255|unique:users',
                 'password' => 'required|string|min:8|confirmed',
+                'user_type' => 'required|string|in:student,club,company,sponsor,publisher',
+                'company_name' => 'nullable|required_if:user_type,company,sponsor|string|max:255',
+                'student_level' => 'nullable|required_if:user_type,student|string|max:255',
             ]);
 
             if ($validator->fails()) {
@@ -26,17 +29,13 @@ class AuthController extends Controller
                 return response()->json($validator->errors(), 422);
             }
 
-            $hashedPassword = Hash::make($request->password);
-
-            // Verify password has been hashed
-            if (Hash::info($hashedPassword)['algoName'] === 'unknown') {
-                throw new \Exception('Password hashing failed');
-            }
-
             $user = User::create([
                 'name' => $request->name,
                 'email' => $request->email,
-                'password' => $hashedPassword,
+                'password' => $request->password,
+                'user_type' => $request->user_type,
+                'company_name' => $request->company_name,
+                'student_level' => $request->student_level,
             ]);
 
             if ($user) {
@@ -50,6 +49,7 @@ class AuthController extends Controller
                         'name' => $user->name,
                         'email' => $user->email,
                         'bio' => $user->bio,
+                        'user_type' => $user->user_type,
                     ],
                     'token' => $token,
                 ], 201);
@@ -93,6 +93,7 @@ class AuthController extends Controller
                     'name' => $user->name,
                     'email' => $user->email,
                     'bio' => $user->bio,
+                    'user_type' => $user->user_type,
                 ],
                 'token' => $token,
             ]);

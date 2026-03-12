@@ -15,6 +15,7 @@ class StudySession extends Model
         'description',
         'scheduled_at',
         'status',
+        'meeting_id',
     ];
 
     protected $casts = [

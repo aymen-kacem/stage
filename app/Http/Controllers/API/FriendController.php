@@ -23,6 +23,11 @@ class FriendController extends Controller
                 return response()->json(['message' => 'User not found'], 404);
             }
 
+            // Only students can have friends. Companies/Sponsors use the follow system.
+            if ($sender->user_type !== 'student' || $receiver->user_type !== 'student') {
+                return response()->json(['message' => 'Friendship requests are only available between students. Use the follow system for companies and sponsors.'], 403);
+            }
+
             if ($sender->id === $receiver->id) {
                 Log::warning('Friend request self-send attempt', ['user_id' => $sender->id]);
                 return response()->json(['message' => 'Cannot send friend request to yourself'], 400);
@@ -79,6 +84,8 @@ class FriendController extends Controller
                         'name' => $req->sender->name,
                         'email' => $req->sender->email,
                         'bio' => $req->sender->bio,
+                        'user_type' => $req->sender->user_type,
+                        'profile_photo_url' => $req->sender->company_logo, // fallback for sponsors
                     ]
                 ];
             });
@@ -163,6 +170,9 @@ class FriendController extends Controller
                     'name' => $friend->name,
                     'email' => $friend->email,
                     'bio' => $friend->bio,
+                    'user_type' => $friend->user_type,
+                    'profile_photo_url' => $friend->company_logo,
+                    'created_at' => $friend->created_at,
                 ];
             });
 

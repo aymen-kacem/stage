@@ -1,18 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-
-interface User {
-  id: number;
-  name: string;
-  email: string;
-  bio?: string;
-  user_type?: 'student' | 'sponsor';
-  student_level?: string;
-  company_name?: string;
-  company_description?: string;
-  website?: string;
-  created_at: string;
-  updated_at: string;
-}
+import { User } from '@/types';
 
 interface AuthContextType {
   user: User | null;

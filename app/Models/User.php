@@ -25,11 +25,14 @@ class User extends Authenticatable
         'password',
         'bio',
         'user_type',
-        'student_level',
         'company_name',
         'company_logo',
         'company_description',
         'website',
+        'student_level',
+        'xp',
+        'video_cv_path',
+        'skills',
     ];
 
     /**
@@ -55,6 +58,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'skills' => 'array',
         ];
     }
 
@@ -109,6 +113,40 @@ class User extends Authenticatable
     }
 
     // --- Advanced Features Relationships ---
+    
+    public function university()
+    {
+        return $this->belongsTo(University::class);
+    }
+
+    public function clubMemberships()
+    {
+        return $this->hasMany(ClubMember::class);
+    }
+
+    public function clubs()
+    {
+        return $this->belongsToMany(Club::class, 'club_members')
+            ->withPivot('role', 'status')
+            ->withTimestamps();
+    }
+
+    public function sponsorshipsSent()
+    {
+        return $this->hasMany(Sponsorship::class, 'sponsor_id');
+    }
+
+    public function eventAttendances()
+    {
+        return $this->hasMany(EventAttendee::class);
+    }
+
+    public function events()
+    {
+        return $this->belongsToMany(Event::class, 'event_attendees')
+            ->withPivot('qr_code_data')
+            ->withTimestamps();
+    }
 
     public function courses()
     {
@@ -151,5 +189,16 @@ class User extends Authenticatable
     public function isStudent()
     {
         return $this->user_type === 'student';
+    }
+
+    public function badgeAssignments()
+    {
+        return $this->morphMany(BadgeAssignment::class, 'recipient');
+    }
+
+    public function badges()
+    {
+        return $this->hasManyThrough(Badge::class, BadgeAssignment::class, 'recipient_id', 'id', 'id', 'badge_id')
+            ->where('recipient_type', self::class);
     }
 }

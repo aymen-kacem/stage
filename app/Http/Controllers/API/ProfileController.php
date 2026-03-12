@@ -46,8 +46,8 @@ class ProfileController extends Controller
                     Rule::unique('users')->ignore($user->id),
                 ],
                 'bio' => 'nullable|string|max:1000',
-                'user_type' => 'sometimes|in:student,sponsor',
-                'student_level' => 'nullable|in:university,high_school,lower',
+                'user_type' => 'sometimes|string|in:student,club,company,sponsor,publisher',
+                'student_level' => 'nullable|string|max:255',
                 'company_name' => 'nullable|string|max:255',
                 'company_description' => 'nullable|string|max:2000',
                 'website' => 'nullable|url',
@@ -82,8 +82,8 @@ class ProfileController extends Controller
                 return response()->json(['message' => 'User not found'], 404);
             }
 
-            // Sponsors are PUBLIC
-            if ($user->user_type === 'sponsor') {
+            // Institutional & Professional profiles are PUBLIC
+            if (in_array($user->user_type, ['sponsor', 'club', 'company', 'publisher'])) {
                 return response()->json($user);
             }
 
@@ -95,12 +95,16 @@ class ProfileController extends Controller
                 'student_level' => $user->student_level,
                 'email' => null, 
                 'bio' => null,   
+                'skills' => null,
+                'video_cv_path' => null,
                 'created_at' => $user->created_at,
             ];
 
             if ($currentUser && ($currentUser->id === $user->id || $currentUser->isFriendsWith($user))) {
                 $data['email'] = $user->email;
                 $data['bio'] = $user->bio;
+                $data['skills'] = $user->skills;
+                $data['video_cv_path'] = $user->video_cv_path;
             }
 
             return response()->json($data);

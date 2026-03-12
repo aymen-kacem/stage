@@ -13,14 +13,30 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $this->call([
+            UniversitySeeder::class,
+            ClubSeeder::class,
+            BadgeSeeder::class,
+        ]);
 
         User::firstOrCreate(
-            ['email' => 'test@example.com'],
+            ['email' => 'admin@student.app'],
             [
-                'name' => 'Test User',
-                'password' => 'password',
+                'name' => 'System Admin',
+                'password' => bcrypt('password'),
                 'email_verified_at' => now(),
+                'user_type' => 'super_admin',
+            ]
+        );
+
+        User::firstOrCreate(
+            ['email' => 'student@example.com'],
+            [
+                'name' => 'Demo Student',
+                'password' => bcrypt('password'),
+                'email_verified_at' => now(),
+                'user_type' => 'student',
+                'xp' => 150,
             ]
         );
     }

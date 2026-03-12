@@ -17,6 +17,8 @@ class UserController extends Controller
                 return response()->json(['message' => 'User not authenticated'], 401);
             }
 
+            $type = $request->query('type'); // 'student' or 'corporate'
+
             // Get IDs of friends (both sent and received accepted requests)
             $sentFriendIds = $user->sentFriendRequests()
                 ->where('status', 'accepted')
@@ -24,16 +26,6 @@ class UserController extends Controller
 
             $receivedFriendIds = $user->receivedFriendRequests()
                 ->where('status', 'accepted')
-                ->pluck('sender_id');
-
-            // Get IDs of rejected requests (sent by user)
-            $sentRejectedIds = $user->sentFriendRequests()
-                ->where('status', 'rejected')
-                ->pluck('receiver_id');
-
-            // Get IDs of rejected requests (received by user)
-            $receivedRejectedIds = $user->receivedFriendRequests()
-                ->where('status', 'rejected')
                 ->pluck('sender_id');
 
             // Get IDs of pending requests sent by current user
@@ -48,31 +40,30 @@ class UserController extends Controller
                 ->pluck('sender_id')
                 ->toArray();
 
-            // Exclude friends, rejected requests, and self
-            $excludeIds = $sentFriendIds
-                ->merge($receivedFriendIds)
-                ->merge($sentRejectedIds)
-                ->merge($receivedRejectedIds)
-                ->push($user->id)
-                ->unique();
+            // Get IDs of followed entities
+            $followedIds = $user->follows()->pluck('sponsor_id')->toArray();
 
-            $users = User::whereNotIn('id', $excludeIds)
-                ->get(['id', 'name', 'email', 'bio', 'created_at'])
-                ->map(function ($otherUser) use ($pendingSentIds, $pendingReceivedIds) {
-                    // Check if we sent a request to this user
-                    $hasPendingRequest = in_array($otherUser->id, $pendingSentIds);
-                    // Check if we received a request from this user
-                    $hasReceivedRequest = in_array($otherUser->id, $pendingReceivedIds);
+            $query = User::where('id', '!=', $user->id);
 
+            if ($type === 'student') {
+                $query->where('user_type', 'student');
+            } elseif ($type === 'corporate') {
+                $query->whereIn('user_type', ['company', 'sponsor']);
+            }
+
+            $users = $query->get(['id', 'name', 'email', 'bio', 'user_type', 'company_logo', 'company_name', 'created_at'])
+                ->map(function ($otherUser) use ($pendingSentIds, $pendingReceivedIds, $followedIds) {
                     return [
                         'id' => $otherUser->id,
-                        'name' => $otherUser->name,
-                        // Hide email and bio for non-friends (everyone in this list is not a friend)
+                        'name' => $otherUser->company_name ?: $otherUser->name,
                         'email' => null, 
-                        'bio' => null,
+                        'bio' => $otherUser->bio,
+                        'user_type' => $otherUser->user_type,
+                        'company_logo' => $otherUser->company_logo,
                         'created_at' => $otherUser->created_at,
-                        'has_pending_request' => $hasPendingRequest,
-                        'has_received_request' => $hasReceivedRequest,
+                        'has_pending_request' => in_array($otherUser->id, $pendingSentIds),
+                        'has_received_request' => in_array($otherUser->id, $pendingReceivedIds),
+                        'is_followed' => in_array($otherUser->id, $followedIds),
                     ];
                 });
 

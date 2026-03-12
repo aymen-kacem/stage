@@ -9,6 +9,7 @@ import { useState } from 'react';
 import axios from 'axios';
 import { ArrowLeft, Upload as UploadIcon } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
+import { useAuth } from '@/contexts/AuthContext';
 
 const breadcrumbs = [
     { title: 'Courses', href: '/courses' },
@@ -16,6 +17,7 @@ const breadcrumbs = [
 ];
 
 export default function UploadCourse() {
+    const { token } = useAuth();
     const [title, setTitle] = useState('');
     const [subject, setSubject] = useState('');
     const [educationLevel, setEducationLevel] = useState('university');
@@ -31,6 +33,11 @@ export default function UploadCourse() {
             return;
         }
 
+        if (!token) {
+            setError('You must be logged in to upload.');
+            return;
+        }
+
         setLoading(true);
         setError('');
 
@@ -43,11 +50,22 @@ export default function UploadCourse() {
 
         try {
             await axios.post('/api/courses', formData, {
-                headers: { 'Content-Type': 'multipart/form-data' }
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
             });
             router.visit('/courses');
         } catch (err: any) {
-            setError(err.response?.data?.message || 'Error uploading course.');
+            console.error('Upload error details:', err.response?.data);
+            if (err.response?.status === 422 && err.response?.data?.errors) {
+                const errors = err.response.data.errors;
+                const errorMessages = Object.keys(errors)
+                    .map(key => `${key}: ${errors[key].join(', ')}`)
+                    .join(' | ');
+                setError(errorMessages);
+            } else {
+                setError(err.response?.data?.message || 'Error uploading course.');
+            }
             setLoading(false);
         }
     };
@@ -130,6 +148,9 @@ export default function UploadCourse() {
                                             <UploadIcon className="h-10 w-10 text-gray-400 mb-2" />
                                             <span className="text-sm text-gray-600 dark:text-gray-400">
                                                 {file ? file.name : 'Click to select or drag and drop'}
+                                            </span>
+                                            <span className="text-xs text-gray-400 mt-2">
+                                                Maximum file size: 2MB (Server limit)
                                             </span>
                                         </label>
                                     </div>

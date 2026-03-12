@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Link } from '@inertiajs/react';
 
 interface User {
     id: number;
@@ -32,7 +33,9 @@ export default function UserListItem({
             <CardHeader>
                 <div className="flex justify-between items-start">
                     <div className="flex-1">
-                        <CardTitle className="text-lg truncate" title={user.name}>{user.name}</CardTitle>
+                        <Link href={`/profile/${user.id}`} className="hover:text-indigo-600 transition-colors">
+                            <CardTitle className="text-lg truncate" title={user.name}>{user.name}</CardTitle>
+                        </Link>
                         <CardDescription className="mt-1">
                             Member since {new Date(user.created_at).toLocaleDateString()}
                         </CardDescription>

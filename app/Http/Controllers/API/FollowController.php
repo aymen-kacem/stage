@@ -8,39 +8,43 @@ use Illuminate\Http\Request;
 
 class FollowController extends Controller
 {
-    public function follow(Request $request, User $sponsor)
+    public function follow(Request $request, User $target)
     {
-        if ($sponsor->user_type !== 'sponsor') {
-            return response()->json(['message' => 'You can only follow sponsors.'], 400);
+        $allowedTypes = ['sponsor', 'company'];
+        if (!in_array($target->user_type, $allowedTypes)) {
+            return response()->json(['message' => 'You can only follow companies or sponsors.'], 400);
         }
 
         $user = $request->user();
         
         if ($user->user_type !== 'student') {
-             return response()->json(['message' => 'Only students can follow sponsors.'], 403);
+             return response()->json(['message' => 'Only students can follow companies and sponsors.'], 403);
         }
 
-        $user->follows()->syncWithoutDetaching([$sponsor->id]);
+        $user->follows()->syncWithoutDetaching([$target->id]);
+        
+        $name = $target->company_name ?: $target->name;
 
-        return response()->json(['message' => "Successfully followed {$sponsor->company_name}."]);
+        return response()->json(['message' => "Successfully followed {$name}."]);
     }
 
-    public function unfollow(Request $request, User $sponsor)
+    public function unfollow(Request $request, User $target)
     {
-        $request->user()->follows()->detach($sponsor->id);
+        $request->user()->follows()->detach($target->id);
+        $name = $target->company_name ?: $target->name;
 
-        return response()->json(['message' => "Successfully unfollowed {$sponsor->company_name}."]);
+        return response()->json(['message' => "Successfully unfollowed {$name}."]);
     }
 
-    public function followers(User $sponsor)
+    public function followers(User $target)
     {
-        if ($sponsor->user_type !== 'sponsor') {
-             return response()->json(['message' => 'Profile is not a sponsor.'], 400);
+        $allowedTypes = ['sponsor', 'company'];
+        if (!in_array($target->user_type, $allowedTypes)) {
+             return response()->json(['message' => 'Profile is not a company or sponsor.'], 400);
         }
 
         return response()->json([
-            'count' => $sponsor->followers()->count(),
-            // Optionally return a list of follower names if public
+            'count' => $target->followers()->count(),
         ]);
     }
 }

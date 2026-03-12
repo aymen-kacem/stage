@@ -10,7 +10,7 @@ import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
 import { type User } from '@/types';
 import { Link, router } from '@inertiajs/react';
-import { LogOut, Settings } from 'lucide-react';
+import { LogOut, Settings, User as UserIcon, ShieldAlert } from 'lucide-react';
 
 interface UserMenuContentProps {
     user: User | null;
@@ -27,40 +27,53 @@ export function UserMenuContent({ user }: UserMenuContentProps) {
     };
 
     return (
-        <>
-            <DropdownMenuLabel className="p-0 font-normal">
-                <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                    <UserInfo user={user} showEmail={true} />
-                </div>
+        <div className="p-2">
+            <DropdownMenuLabel className="p-4 mb-2 bg-gray-50 dark:bg-white/5 rounded-2xl">
+                <UserInfo user={user} showEmail={true} />
             </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
+
+            <DropdownMenuSeparator className="bg-gray-100 dark:bg-white/5 my-2" />
+
+            <DropdownMenuGroup className="space-y-1">
                 <DropdownMenuItem asChild>
                     <Link
-                        className="block w-full"
+                        className="flex items-center gap-3 w-full p-4 rounded-xl font-black italic uppercase text-[10px] tracking-widest text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-white/5 transition-all outline-none"
+                        href="/profile"
+                        prefetch
+                        onClick={cleanup}
+                    >
+                        <UserIcon className="h-4 w-4" />
+                        My Profile
+                    </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                    <Link
+                        className="flex items-center gap-3 w-full p-4 rounded-xl font-black italic uppercase text-[10px] tracking-widest text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-white/5 transition-all outline-none"
                         href={edit()}
                         as="button"
                         prefetch
                         onClick={cleanup}
                     >
-                        <Settings className="mr-2" />
+                        <Settings className="h-4 w-4" />
                         Settings
                     </Link>
                 </DropdownMenuItem>
             </DropdownMenuGroup>
-            <DropdownMenuSeparator />
+
+            <DropdownMenuSeparator className="bg-gray-100 dark:bg-white/5 my-2" />
+
             <DropdownMenuItem asChild>
                 <Link
-                    className="block w-full"
+                    className="flex items-center gap-3 w-full p-4 rounded-xl font-black italic uppercase text-[10px] tracking-widest text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all outline-none"
                     href={logout()}
                     as="button"
                     onClick={handleLogout}
                     data-test="logout-button"
                 >
-                    <LogOut className="mr-2" />
-                    Log out
+                    <LogOut className="h-4 w-4" />
+                    Log Out
                 </Link>
             </DropdownMenuItem>
-        </>
+        </div>
     );
 }

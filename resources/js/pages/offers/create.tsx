@@ -9,6 +9,7 @@ import { useState } from 'react';
 import axios from 'axios';
 import { ArrowLeft, Megaphone } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
+import { useAuth } from '@/contexts/AuthContext';
 
 const breadcrumbs = [
     { title: 'Sponsor Offers', href: '/offers' },
@@ -16,6 +17,7 @@ const breadcrumbs = [
 ];
 
 export default function CreateOffer() {
+    const { token } = useAuth();
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
     const [type, setType] = useState('discount');
@@ -26,6 +28,12 @@ export default function CreateOffer() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+
+        if (!token) {
+            setError('You must be logged in to create an offer.');
+            return;
+        }
+
         setLoading(true);
         setError('');
 
@@ -36,6 +44,8 @@ export default function CreateOffer() {
                 type,
                 price_salary: priceSalary,
                 valid_until: validUntil,
+            }, {
+                headers: { Authorization: `Bearer ${token}` }
             });
             router.visit('/offers');
         } catch (err: any) {

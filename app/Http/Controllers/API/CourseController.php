@@ -7,6 +7,7 @@ use App\Models\Course;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Log;
 
 class CourseController extends Controller
 {
@@ -28,12 +29,19 @@ class CourseController extends Controller
 
     public function store(Request $request)
     {
+        Log::info('Course Upload Attempt Data:', $request->except('file'));
+        Log::info('Has File:', ['has' => $request->hasFile('file')]);
+
+        if ($request->hasFile('file') && !$request->file('file')->isValid()) {
+            Log::error('File upload error:', ['error' => $request->file('file')->getErrorMessage()]);
+        }
+
         $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'required|string',
             'subject' => 'required|string',
             'education_level' => 'required|string',
-            'file' => 'required|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:10240',
+            'file' => 'required|file|max:10240', // 10MB limit in Laravel, but check PHP limits
         ]);
 
         if ($request->user()->user_type !== 'student') {

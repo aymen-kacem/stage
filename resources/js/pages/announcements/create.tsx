@@ -8,6 +8,7 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { ArrowLeft, Calendar } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
+import { useAuth } from '@/contexts/AuthContext';
 
 const breadcrumbs = [
     { title: 'Announcements', href: '/announcements' },
@@ -15,6 +16,7 @@ const breadcrumbs = [
 ];
 
 export default function CreateAnnouncement() {
+    const { token } = useAuth();
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
     const [eventAt, setEventAt] = useState('');
@@ -25,11 +27,20 @@ export default function CreateAnnouncement() {
     const [userType, setUserType] = useState('student');
 
     useEffect(() => {
-        axios.get('/api/profile/me').then(res => setUserType(res.data.user_type));
-    }, []);
+        if (!token) return;
+        axios.get('/api/profile/me', {
+            headers: { Authorization: `Bearer ${token}` }
+        }).then(res => setUserType(res.data.user_type));
+    }, [token]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+
+        if (!token) {
+            setError('You must be logged in to post an announcement.');
+            return;
+        }
+
         setLoading(true);
         setError('');
 
@@ -40,6 +51,8 @@ export default function CreateAnnouncement() {
                 event_at: eventAt,
                 price: price || null,
                 location: location || null
+            }, {
+                headers: { Authorization: `Bearer ${token}` }
             });
             router.visit('/announcements');
         } catch (err: any) {

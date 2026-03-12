@@ -6,8 +6,25 @@ use App\Http\Controllers\Controller;
 use App\Models\StudySession;
 use Illuminate\Http\Request;
 
+use Illuminate\Support\Str;
+use App\Events\StudySessionStarted;
+use App\Events\StudySessionSignaling;
+
 class StudySessionController extends Controller
 {
+    /**
+     * Handle WebRTC signaling for a session.
+     */
+    public function signal(Request $request, StudySession $session)
+    {
+        $request->validate([
+            'signal' => 'required',
+        ]);
+
+        broadcast(new StudySessionSignaling($session->id, $request->user()->id, $request->signal));
+
+        return response()->json(['status' => 'Signal broadcasted.']);
+    }
     public function index(Request $request)
     {
         $user = $request->user();
@@ -27,7 +44,6 @@ class StudySessionController extends Controller
             'title' => 'required|string|max:255',
             'description' => 'required|string',
             'scheduled_at' => 'required|date',
-            'status' => 'required|in:scheduled,live,ended',
         ]);
 
         if ($request->user()->user_type !== 'student') {
@@ -39,10 +55,24 @@ class StudySessionController extends Controller
             'title' => $request->title,
             'description' => $request->description,
             'scheduled_at' => $request->scheduled_at,
-            'status' => $request->status,
+            'status' => 'scheduled',
+            'meeting_id' => Str::slug($request->title) . '-' . Str::random(6),
         ]);
 
         return response()->json($session, 201);
+    }
+
+    public function start(Request $request, StudySession $session)
+    {
+        if ($session->user_id !== $request->user()->id) {
+            return response()->json(['message' => 'Unauthorized.'], 403);
+        }
+
+        $session->update(['status' => 'live']);
+
+        broadcast(new StudySessionStarted($session))->toOthers();
+
+        return response()->json($session);
     }
 
     public function show(StudySession $session)

@@ -20,6 +20,8 @@ interface Friend {
   name: string;
   email: string;
   bio?: string;
+  profile_photo_url?: string;
+  user_type?: string;
   created_at: string;
   updated_at: string;
 }

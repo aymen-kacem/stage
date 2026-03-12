@@ -14,21 +14,23 @@ export function UserInfo({
     if (!user) return null;
 
     return (
-        <>
-            <Avatar className="h-8 w-8 overflow-hidden rounded-full">
-                <AvatarImage src={user.avatar} alt={user.name} />
-                <AvatarFallback className="rounded-lg bg-neutral-200 text-black dark:bg-neutral-700 dark:text-white">
-                    {getInitials(user.name)}
+        <div className="flex items-center gap-3">
+            <Avatar className="h-10 w-10 overflow-hidden rounded-xl border border-gray-100 dark:border-white/10 group-data-[collapsible=icon]:h-10 group-data-[collapsible=icon]:w-10">
+                <AvatarImage src={user?.avatar} alt={(user && user.name) || 'User'} className="object-cover" />
+                <AvatarFallback className="rounded-xl bg-black text-white dark:bg-white dark:text-black font-black text-xs italic uppercase">
+                    {getInitials((user && user.name) || 'U')}
                 </AvatarFallback>
             </Avatar>
-            <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-medium">{user.name}</span>
+            <div className="grid flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
+                <span className="truncate font-black text-gray-900 dark:text-white uppercase text-[11px] tracking-tight italic">
+                    {user && user.name ? user.name : 'User'}
+                </span>
                 {showEmail && (
-                    <span className="truncate text-xs text-muted-foreground">
-                        {user.email}
+                    <span className="truncate text-[9px] font-black text-indigo-400 uppercase tracking-widest mt-0.5">
+                        {user?.email}
                     </span>
                 )}
             </div>
-        </>
+        </div>
     );
 }

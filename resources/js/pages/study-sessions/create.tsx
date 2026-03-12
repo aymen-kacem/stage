@@ -8,6 +8,7 @@ import { useState } from 'react';
 import axios from 'axios';
 import { ArrowLeft, Video } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
+import { useAuth } from '@/contexts/AuthContext';
 
 const breadcrumbs = [
     { title: 'Study Sessions', href: '/study-sessions' },
@@ -15,6 +16,7 @@ const breadcrumbs = [
 ];
 
 export default function CreateSession() {
+    const { token } = useAuth();
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
     const [scheduledAt, setScheduledAt] = useState('');
@@ -23,6 +25,12 @@ export default function CreateSession() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+
+        if (!token) {
+            setError('You must be logged in to create a session.');
+            return;
+        }
+
         setLoading(true);
         setError('');
 
@@ -32,6 +40,10 @@ export default function CreateSession() {
                 description,
                 scheduled_at: scheduledAt,
                 status: 'scheduled'
+            }, {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
             });
             router.visit('/study-sessions');
         } catch (err: any) {

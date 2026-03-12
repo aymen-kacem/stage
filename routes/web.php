@@ -24,9 +24,17 @@ Route::get('/profile', function () {
     return Inertia::render('profile');
 })->name('profile');
 
+Route::get('/profile/{id}', function ($id) {
+    return Inertia::render('users/show', ['id' => $id]);
+})->name('users.show');
+
 Route::get('/users', function () {
     return Inertia::render('users');
 })->name('users');
+
+Route::get('/companies', function () {
+    return Inertia::render('companies');
+})->name('companies');
 
 Route::get('/friends', function () {
     return Inertia::render('friends');
@@ -64,10 +72,60 @@ Route::get('/sponsor-profile', function (Request $request) {
     return Inertia::render('sponsor-profile', ['id' => $request->query('id')]);
 })->name('sponsor.profile');
 
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('dashboard', function () {
-        return Inertia::render('dashboard');
-    })->name('dashboard');
-});
+Route::get('/clubs', function () {
+    return Inertia::render('clubs/index');
+})->name('clubs.index');
+
+Route::get('/clubs/create', function () {
+    return Inertia::render('clubs/create');
+})->name('clubs.create');
+
+Route::get('/clubs/{id}', function ($id) {
+    return Inertia::render('clubs/show', ['id' => $id]);
+})->name('clubs.show');
+
+Route::get('/clubs/{id}/dashboard', function ($id) {
+    return Inertia::render('clubs/dashboard', ['id' => $id]);
+})->name('clubs.dashboard');
+
+Route::get('/dashboard', function () {
+    return Inertia::render('dashboard');
+})->name('dashboard');
+
+Route::get('/company/dashboard', function () {
+    return Inertia::render('company/dashboard');
+})->name('company.dashboard');
+
+Route::get('/company/talent-pool', function () {
+    return Inertia::render('company/talent-pool');
+})->name('company.talent-pool');
+
+Route::get('/company/job-postings', function () {
+    return Inertia::render('company/job-postings');
+})->name('company.job-postings');
+
+Route::get('/company/sponsorships', function () {
+    return Inertia::render('company/sponsorships');
+})->name('company.sponsorships');
+
+Route::get('/publisher/dashboard', function () {
+    return Inertia::render('publisher/dashboard');
+})->name('publisher.dashboard');
+
+Route::get('/sponsor/dashboard', function () {
+    return Inertia::render('sponsor/dashboard');
+})->name('sponsor.dashboard');
+
+Route::get('/internships/match', function () {
+    return Inertia::render('internships/match');
+})->name('internships.match');
+
+Route::get('/my-applications', function () {
+    return Inertia::render('student/applications');
+})->name('student.applications');
+
+Route::get('/study-hall', function () {
+    return Inertia::render('study/hall');
+})->name('study-hall');
 
 require __DIR__.'/settings.php';
